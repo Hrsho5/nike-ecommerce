@@ -1,54 +1,50 @@
 
 import { NextRequest, NextResponse } from "next/server";
-import jwt from "jsonwebtoken";
-import { connectDB } from "@/lib/db";
-import User from "../../../../models/User";
+import {
+  getSessionToken,
+  getSessionUser,
+} from "@/lib/sessionAuth";
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get("nike_session")?.value;
-
-    if (!token) {
-      return NextResponse.json(
-        { success: false, user: null },
-        { status: 401 }
-      );
-    }
-
-    const secret = process.env.JWT_SECRET;
-
-    if (!secret) {
-      throw new Error("JWT_SECRET is missing.");
-    }
-
-    const decoded = jwt.verify(token, secret) as { userId: string };
-
-    await connectDB();
-
-    const user = await User.findById(decoded.userId).select(
-      "name email role"
-    );
+    const token = getSessionToken(request);
+    const user = await getSessionUser(token);
 
     if (!user) {
       return NextResponse.json(
-        { success: false, user: null },
-        { status: 401 }
+        {
+          success: false,
+          message: "Please log in first.",
+        },
+        {
+          status: 401,
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      user: {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-    });
-  } catch {
     return NextResponse.json(
-      { success: false, user: null },
-      { status: 401 }
+      {
+        success: true,
+        user,
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
+  } catch (error) {
+    console.error("Auth check error:", error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Unable to verify your session.",
+      },
+      { status: 500 }
     );
   }
 }

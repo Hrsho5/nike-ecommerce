@@ -9,6 +9,7 @@ export interface IProduct {
   image: string;
   description?: string;
   collection?: string;
+  stock: number;
 }
 
 const ProductSchema = new Schema<IProduct>(
@@ -39,6 +40,12 @@ const ProductSchema = new Schema<IProduct>(
     },
     collection: {
       type: String,
+    },
+    stock: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: 0,
     },
   },
   {

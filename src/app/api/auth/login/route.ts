@@ -1,9 +1,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { connectDB } from "@/lib/db";
-import User from "../../../../models/User";
+import User from "@/models/User";
+import { createSession } from "@/lib/sessionAuth";
 
 export async function POST(request: NextRequest) {
   try {
@@ -17,15 +17,12 @@ export async function POST(request: NextRequest) {
       !password
     ) {
       return NextResponse.json(
-        { success: false, message: "Email and password are required." },
+        {
+          success: false,
+          message: "Email and password are required.",
+        },
         { status: 400 }
       );
-    }
-
-    const jwtSecret = process.env.JWT_SECRET;
-
-    if (!jwtSecret) {
-      throw new Error("JWT_SECRET is missing from environment variables.");
     }
 
     await connectDB();
@@ -36,7 +33,10 @@ export async function POST(request: NextRequest) {
 
     if (!user) {
       return NextResponse.json(
-        { success: false, message: "Invalid email or password." },
+        {
+          success: false,
+          message: "Invalid email or password.",
+        },
         { status: 401 }
       );
     }
@@ -48,46 +48,44 @@ export async function POST(request: NextRequest) {
 
     if (!passwordMatches) {
       return NextResponse.json(
-        { success: false, message: "Invalid email or password." },
+        {
+          success: false,
+          message: "Invalid email or password.",
+        },
         { status: 401 }
       );
     }
 
-    const token = jwt.sign(
+    // Create an independent session for this tab.
+    const session = await createSession(user._id.toString());
+
+    return NextResponse.json(
       {
-        userId: user._id.toString(),
-        email: user.email,
-        role: user.role,
+        success: true,
+        message: "Login successful.",
+        sessionToken: session.token,
+        expiresAt: session.expiresAt,
+        user: {
+          id: user._id.toString(),
+          name: user.name,
+          email: user.email,
+          role: user.role,
+        },
       },
-      jwtSecret,
-      { expiresIn: "7d" }
+      {
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
     );
-
-    const response = NextResponse.json({
-      success: true,
-      message: "Login successful.",
-      user: {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-    });
-
-    response.cookies.set("nike_session", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-
-    return response;
   } catch (error) {
     console.error("Login API error:", error);
 
     return NextResponse.json(
-      { success: false, message: "Something went wrong. Please try again." },
+      {
+        success: false,
+        message: "Something went wrong. Please try again.",
+      },
       { status: 500 }
     );
   }

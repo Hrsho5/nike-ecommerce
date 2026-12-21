@@ -1,8 +1,8 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
-import User from "../../../../models/User";
+import User from "@/models/User";
+import { createSession } from "@/lib/sessionAuth";
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,7 +10,6 @@ export async function POST(request: NextRequest) {
 
     const { name, email, password } = body;
 
-    // Validate required fields
     if (!name || !email || !password) {
       return NextResponse.json(
         { success: false, message: "All fields are required." },
@@ -18,7 +17,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate input types
     if (
       typeof name !== "string" ||
       typeof email !== "string" ||
@@ -54,25 +52,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Connect to MongoDB
     await connectDB();
 
-    // Check if the email is already registered
     const existingUser = await User.findOne({
       email: normalizedEmail,
     });
 
     if (existingUser) {
       return NextResponse.json(
-        { success: false, message: "An account with this email already exists." },
+        {
+          success: false,
+          message: "An account with this email already exists.",
+        },
         { status: 409 }
       );
     }
 
-    // Hash the password before saving
     const passwordHash = await bcrypt.hash(password, 12);
 
-    // Create customer account
     const user = await User.create({
       name: trimmedName,
       email: normalizedEmail,
@@ -80,20 +77,30 @@ export async function POST(request: NextRequest) {
       role: "customer",
     });
 
+    // Create an independent session for this browser tab.
+    const session = await createSession(user._id.toString());
+
     return NextResponse.json(
       {
         success: true,
         message: "Account created successfully.",
+        sessionToken: session.token,
+        expiresAt: session.expiresAt,
         user: {
           id: user._id.toString(),
           name: user.name,
           email: user.email,
+          role: user.role,
         },
       },
-      { status: 201 }
+      {
+        status: 201,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
     );
   } catch (error: unknown) {
-    // Handle duplicate email requests safely
     if (
       typeof error === "object" &&
       error !== null &&
@@ -101,7 +108,10 @@ export async function POST(request: NextRequest) {
       error.code === 11000
     ) {
       return NextResponse.json(
-        { success: false, message: "An account with this email already exists." },
+        {
+          success: false,
+          message: "An account with this email already exists.",
+        },
         { status: 409 }
       );
     }
@@ -109,7 +119,10 @@ export async function POST(request: NextRequest) {
     console.error("Signup API error:", error);
 
     return NextResponse.json(
-      { success: false, message: "Something went wrong. Please try again." },
+      {
+        success: false,
+        message: "Something went wrong. Please try again.",
+      },
       { status: 500 }
     );
   }

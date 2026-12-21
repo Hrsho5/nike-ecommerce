@@ -1,64 +1,104 @@
+
+"use client";
+
 import Image from "next/image";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import jwt from "jsonwebtoken";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { connectDB } from "@/lib/db";
-import User from "@/models/User";
-import Order from "@/models/Order";
 import Navbar from "@/components/Navbar";
 
-export const dynamic = "force-dynamic";
+const SESSION_KEY = "nike-tab-session";
 
-export default async function OrdersPage() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("nike_session")?.value;
+interface OrderItem {
+  name: string;
+  image: string;
+  size: string;
+  quantity: number;
+  price: string;
+}
 
-  if (!token) {
-    redirect("/login");
-  }
+interface OrderData {
+  _id: string;
+  orderId: string;
+  createdAt?: string;
+  status: string;
+  items: OrderItem[];
+  subtotal: number;
+  shipping: number;
+  total: number;
+  paymentStatus: string;
+}
 
-  const jwtSecret = process.env.JWT_SECRET;
+export default function OrdersPage() {
+  const router = useRouter();
 
-  if (!jwtSecret) {
-    throw new Error("JWT_SECRET is not configured.");
-  }
+  const [orders, setOrders] = useState<OrderData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  let decoded: { userId: string };
+  useEffect(() => {
+    let active = true;
 
-  try {
-    decoded = jwt.verify(token, jwtSecret) as {
-      userId: string;
+    async function loadOrders() {
+      const token = sessionStorage.getItem(SESSION_KEY);
+
+      if (!token) {
+        router.replace("/login");
+        return;
+      }
+
+      try {
+        const response = await fetch("/api/orders/my-orders", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          cache: "no-store",
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          if (response.status === 401) {
+            sessionStorage.removeItem(SESSION_KEY);
+            router.replace("/login");
+            return;
+          }
+
+          throw new Error(data.message || "Unable to fetch orders.");
+        }
+
+        if (active) {
+          setOrders(data.orders || []);
+          setLoading(false);
+        }
+      } catch (error) {
+        console.error("Orders loading error:", error);
+
+        if (active) {
+          setError("Unable to load your orders. Please try again.");
+          setLoading(false);
+        }
+      }
+    }
+
+    loadOrders();
+
+    return () => {
+      active = false;
     };
-  } catch {
-    redirect("/login");
-  }
-
-  await connectDB();
-
-  const user = await User.findById(decoded.userId);
-
-  if (!user) {
-    redirect("/login");
-  }
-
-  const orders = await Order.find({
-    userId: user._id,
-  })
-    .sort({ createdAt: -1 })
-    .lean();
+  }, [router]);
 
   const formatPrice = (price: number) =>
     `₹${price.toLocaleString("en-IN")}`;
 
- const formatDate = (date?: Date) =>
-  date
-    ? new Date(date).toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : "Date unavailable";
+  const formatDate = (date?: string) =>
+    date
+      ? new Date(date).toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })
+      : "Date unavailable";
 
   return (
     <>
@@ -81,7 +121,22 @@ export default async function OrdersPage() {
             </p>
           </div>
 
-          {orders.length === 0 ? (
+          {loading ? (
+            <div className="py-20 text-center text-gray-500">
+              Loading your orders...
+            </div>
+          ) : error ? (
+            <div className="rounded-xl border border-gray-200 px-6 py-20 text-center">
+              <p className="text-red-600">{error}</p>
+
+              <button
+                onClick={() => window.location.reload()}
+                className="mt-5 rounded-full bg-black px-7 py-3 text-sm font-semibold text-white"
+              >
+                Try Again
+              </button>
+            </div>
+          ) : orders.length === 0 ? (
             <div className="rounded-xl border border-gray-200 px-6 py-20 text-center">
               <h2 className="text-2xl font-semibold">
                 No orders yet
@@ -109,7 +164,7 @@ export default async function OrdersPage() {
 
               {orders.map((order) => (
                 <div
-                  key={order._id.toString()}
+                  key={order._id}
                   className="overflow-hidden rounded-xl border border-gray-200"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-4 bg-gray-50 px-5 py-4 sm:px-7">
@@ -161,7 +216,7 @@ export default async function OrdersPage() {
                             height={96}
                             unoptimized
                             className="h-full w-full object-cover"
-                        />
+                          />
                         </div>
 
                         <div className="flex-1">

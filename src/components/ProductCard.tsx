@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 
 interface ProductCardProps {
@@ -6,6 +7,7 @@ interface ProductCardProps {
   category: string;
   price: string;
   image: string;
+  stock?: number;
 }
 
 export default function ProductCard({
@@ -14,7 +16,27 @@ export default function ProductCard({
   category,
   price,
   image,
+  stock,
 }: ProductCardProps) {
+  // Format price in Indian Rupees.
+  const rawPrice = String(price ?? "").replace(/[₹,\s]/g, "");
+  const numericPrice = Number(rawPrice);
+
+  const formattedPrice =
+    rawPrice !== "" && Number.isFinite(numericPrice)
+      ? new Intl.NumberFormat("en-IN", {
+          style: "currency",
+          currency: "INR",
+          maximumFractionDigits: 2,
+        }).format(numericPrice)
+      : price;
+
+  // Determine stock availability when stock is provided.
+  const availableStock =
+    typeof stock === "number" && Number.isFinite(stock)
+      ? Math.max(0, stock)
+      : undefined;
+
   return (
     <Link href={`/products/${id}`} className="group cursor-pointer">
       <div
@@ -24,8 +46,32 @@ export default function ProductCard({
 
       <div className="mt-4">
         <h3 className="text-lg font-bold">{name}</h3>
-        <p className="mt-1 text-sm text-gray-500">{category}</p>
-        <p className="mt-2 font-semibold">{price}</p>
+
+        <p className="mt-1 text-sm text-gray-500">
+          {category}
+        </p>
+
+        <p className="mt-2 font-semibold">
+          {formattedPrice}
+        </p>
+
+        {availableStock !== undefined && (
+          <div className="mt-2">
+            {availableStock === 0 ? (
+              <p className="text-sm font-semibold text-red-600">
+                Out of Stock
+              </p>
+            ) : availableStock <= 5 ? (
+              <p className="text-sm font-semibold text-amber-600">
+                Only {availableStock} left in stock
+              </p>
+            ) : (
+              <p className="text-sm font-semibold text-green-700">
+                In Stock
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </Link>
   );

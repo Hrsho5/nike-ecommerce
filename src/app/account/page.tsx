@@ -1,58 +1,117 @@
 
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import jwt from "jsonwebtoken";
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { connectDB } from "@/lib/db";
-import User from "@/models/User";
 import Navbar from "@/components/Navbar";
 
-export const dynamic = "force-dynamic";
+const SESSION_KEY = "nike-tab-session";
 
-interface TokenPayload {
-  userId: string;
+interface AccountUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  createdAt: string | null;
 }
 
-export default async function AccountPage() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("nike_session")?.value;
+export default function AccountPage() {
+  const router = useRouter();
 
-  if (!token) {
-    redirect("/login");
+  const [user, setUser] = useState<AccountUser | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadAccount() {
+      const token = sessionStorage.getItem(SESSION_KEY);
+
+      if (!token) {
+        router.replace("/login");
+        return;
+      }
+
+      try {
+        const response = await fetch("/api/auth/me", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          cache: "no-store",
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          sessionStorage.removeItem(SESSION_KEY);
+
+          if (active) {
+            router.replace("/login");
+          }
+
+          return;
+        }
+
+        if (active) {
+          setUser(data.user);
+          setLoading(false);
+        }
+      } catch (error) {
+        console.error("Account loading error:", error);
+
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadAccount();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  async function handleLogout() {
+    const token = sessionStorage.getItem(SESSION_KEY);
+
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: token
+          ? { Authorization: `Bearer ${token}` }
+          : {},
+      });
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
+
+    sessionStorage.removeItem(SESSION_KEY);
+    window.dispatchEvent(new Event("nike-session-updated"));
+
+    router.replace("/");
+    router.refresh();
   }
 
-  const secret = process.env.JWT_SECRET;
-
-  if (!secret) {
-    throw new Error("JWT_SECRET is missing.");
+  if (loading) {
+    return (
+      <>
+        <Navbar />
+        <main className="flex min-h-screen items-center justify-center">
+          <p className="text-gray-500">Loading your account...</p>
+        </main>
+      </>
+    );
   }
-
-  let decoded: TokenPayload;
-
-  try {
-    decoded = jwt.verify(token, secret) as TokenPayload;
-  } catch {
-    redirect("/login");
-  }
-
-  await connectDB();
-
-  const user = await User.findById(decoded.userId)
-    .select("name email role createdAt")
-    .lean();
 
   if (!user) {
-    redirect("/login");
+    return null;
   }
 
-  const accountUser = {
-    name: String(user.name),
-    email: String(user.email),
-    role: String(user.role),
-    createdAt: user.createdAt
-      ? new Date(user.createdAt).toLocaleDateString("en-IN")
-      : "Not available",
-  };
+  const createdAt = user.createdAt
+    ? new Date(user.createdAt).toLocaleDateString("en-IN")
+    : "Not available";
 
   return (
     <>
@@ -67,7 +126,7 @@ export default async function AccountPage() {
             </h1>
 
             <p className="mt-2 text-gray-500">
-              Welcome back, {accountUser.name}.
+              Welcome back, {user.name}.
             </p>
           </div>
 
@@ -83,28 +142,28 @@ export default async function AccountPage() {
                 <div>
                   <p className="text-sm text-gray-500">Full Name</p>
                   <p className="mt-1 font-medium text-black">
-                    {accountUser.name}
+                    {user.name}
                   </p>
                 </div>
 
                 <div>
                   <p className="text-sm text-gray-500">Email Address</p>
                   <p className="mt-1 font-medium text-black">
-                    {accountUser.email}
+                    {user.email}
                   </p>
                 </div>
 
                 <div>
                   <p className="text-sm text-gray-500">Account Type</p>
                   <p className="mt-1 font-medium capitalize text-black">
-                    {accountUser.role}
+                    {user.role}
                   </p>
                 </div>
 
                 <div>
                   <p className="text-sm text-gray-500">Member Since</p>
                   <p className="mt-1 font-medium text-black">
-                    {accountUser.createdAt}
+                    {createdAt}
                   </p>
                 </div>
 
@@ -132,14 +191,13 @@ export default async function AccountPage() {
                   Continue Shopping →
                 </Link>
 
-                <form action="/api/auth/logout" method="POST">
-                  <button
-                    type="submit"
-                    className="w-full rounded-lg bg-black px-4 py-3 text-sm font-semibold text-white transition hover:bg-gray-800"
-                  >
-                    Sign Out
-                  </button>
-                </form>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full rounded-lg bg-black px-4 py-3 text-sm font-semibold text-white transition hover:bg-gray-800"
+                >
+                  Sign Out
+                </button>
 
               </div>
             </section>

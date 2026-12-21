@@ -1,49 +1,100 @@
 # Nike E-Commerce Website
 
-A full-stack Nike-inspired eCommerce web application developed using Next.js, TypeScript, Tailwind CSS and MongoDB. The application provides a shopping experience with product browsing, cart management, customer authentication, checkout and order tracking.
+A full-stack Nike-inspired eCommerce web application built using **Next.js, React, TypeScript, Tailwind CSS, and MongoDB**. The application provides a complete shopping experience with product browsing, customer authentication, cart management, checkout, order tracking, inventory management, and an administrative dashboard.
 
 ## Features Implemented
 
 ### 1. Frontend and User Interface
-- Nike-inspired homepage.
+- Nike-inspired homepage and responsive user interface.
 - Responsive navigation bar and footer.
-- Men, Women, Kids and New Releases categories.
+- Men, Women, Kids, and New Releases categories.
 - Product listing and individual product detail pages.
 - Product category filtering.
-- Search navigation.
+- Product search navigation.
 - About and Contact pages.
+- Responsive layouts for different screen sizes.
 
 ### 2. Shopping Cart
-- Add products to the shopping bag.
+- Add products to the shopping cart.
 - Update product quantities.
+- Select and manage product sizes.
 - Remove products from the cart.
-- Cart persistence using localStorage.
+- Guest cart functionality without requiring login.
+- Account-specific cart persistence.
+- Cart synchronization across multiple tabs for the same account.
 - Automatic subtotal calculation.
+- Guest cart merging after customer login.
 
-### 3. User Authentication
-- Customer signup and login.
-- Password hashing.
-- JWT-based authentication.
-- HTTP-only session cookies.
+### 3. User Authentication and Account Management
+- Customer registration and login.
+- Password hashing for secure password storage.
+- Session-based authentication using randomly generated tokens.
+- SHA-256 hashing of session tokens before database storage.
+- Seven-day session expiration.
 - Customer account page.
 - Login-required checkout.
-- Logout functionality.
+- Logout functionality with session revocation.
+- Role-based access control for customers and administrators.
 
-### 4. Checkout and Orders
+### 4. Checkout and Order Management
 - Customer contact and delivery information.
+- Checkout validation.
 - Order placement and confirmation.
 - Unique order ID generation.
-- Order subtotal and total calculation.
+- Automatic subtotal, shipping, and total calculation.
 - Customer-specific order history.
-- Order status and payment status tracking.
+- Order status tracking.
+- Payment status tracking.
+- Stock availability validation during checkout.
+- Automatic inventory deduction after successful order placement.
+- Stock restoration if order processing fails after inventory reservation.
 
-### 5. Database Integration
+### 5. Admin Dashboard
+- Dedicated administrator dashboard.
+- Dashboard statistics for orders, customers, products, and revenue.
+- Recent orders overview.
+- Admin-only access protection.
+- Responsive admin navigation and sidebar.
+
+### 6. Admin Product Management
+- View all products.
+- Add new products.
+- Edit existing product information.
+- Delete products.
+- Manage product prices and categories.
+- Update product stock quantities.
+- Automatic stock status indicators:
+  - In Stock
+  - Low Stock
+  - Out of Stock
+
+### 7. Admin Order Management
+- View all customer orders.
+- Search and filter orders.
+- View detailed order information in a right-side drawer.
+- View customer and delivery information.
+- View ordered products, quantities, and prices.
+- Update order statuses:
+  - Pending
+  - Processing
+  - Shipped
+  - Delivered
+- View payment status and order totals.
+
+### 8. Admin Customer Management
+- View registered customers.
+- Search customers by name or email.
+- View customer registration dates.
+- Display customer account information.
+- Refresh customer records.
+
+### 9. Database Integration
 - MongoDB Atlas integration using Mongoose.
-- User, Product and Order data models.
+- User, Product, Cart, Order, and Session data models.
 - Product retrieval and seeding APIs.
-- Order creation API.
-- Customer-specific order association using user IDs.
-- Persistent storage of customer and order information.
+- Customer-specific cart and order association using user IDs.
+- Persistent storage of customer, product, cart, order, and session information.
+- Server-side stock validation and inventory management.
 
 ## Technology Stack
 
@@ -55,8 +106,9 @@ A full-stack Nike-inspired eCommerce web application developed using Next.js, Ty
 | Tailwind CSS | Styling |
 | MongoDB Atlas | Database |
 | Mongoose | Database modelling |
-| JWT | Authentication |
+| Node.js | Server-side runtime |
 | bcrypt | Password hashing |
+| Web APIs | HTTP requests and session handling |
 
 ## Project Structure
 
@@ -65,8 +117,14 @@ src/
 ├── app/
 │   ├── about/
 │   ├── account/
+│   ├── admin/
+│   │   ├── orders/
+│   │   ├── products/
+│   │   └── customers/
 │   ├── api/
+│   │   ├── admin/
 │   │   ├── auth/
+│   │   ├── cart/
 │   │   ├── orders/
 │   │   └── products/
 │   ├── cart/
@@ -86,16 +144,18 @@ src/
 ## Getting Started
 
 ### Prerequisites
+
 - Node.js
 - npm
 - MongoDB Atlas account
+- Git
 
 ### Installation
 
 1. Clone the repository:
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/Hrsho5/nike-ecommerce.git
 ```
 
 2. Navigate to the project directory:
@@ -110,11 +170,10 @@ cd nike-ecommerce
 npm install
 ```
 
-4. Create a `.env.local` file in the project root:
+4. Create a `.env.local` file in the project root and configure your MongoDB connection:
 
 ```env
 MONGODB_URI=your_mongodb_connection_string
-JWT_SECRET=your_secret_key
 ```
 
 5. Start the development server:
@@ -123,10 +182,37 @@ JWT_SECRET=your_secret_key
 npm run dev
 ```
 
-6. Open http://localhost:3000 in your browser.
+6. Open the application in your browser:
+
+```text
+http://localhost:3000
+```
+
+## Environment Variables
+
+| Variable | Description |
+|---|---|
+| `MONGODB_URI` | MongoDB Atlas connection string |
+
+Keep your `.env.local` file private. Never commit database credentials or other secrets to GitHub.
+
+## Admin Access
+
+The application includes a role-based admin panel.
+
+To access the admin dashboard:
+
+1. Register a customer account.
+2. Update the account's role to `admin` in the MongoDB database.
+3. Log in using that account.
+4. Open the Admin Dashboard through the account navigation menu.
+
+Only authenticated users with the administrator role can access admin features.
 
 ## Project Information
 
 This project was developed as a hands-on full-stack web development project to implement an eCommerce application using modern web technologies.
 
-This is an educational project inspired by Nike's online shopping experience. It is not an official Nike website and is not affiliated with Nike, Inc.
+It demonstrates frontend development, backend API development, database integration, authentication, session management, inventory control, and administrative operations.
+
+**Disclaimer:** This is an educational project inspired by Nike's online shopping experience. It is not an official Nike website and is not affiliated with or endorsed by Nike, Inc.

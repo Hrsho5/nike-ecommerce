@@ -1,21 +1,78 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
+
+const SESSION_KEY = "nike-tab-session";
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const redirectPath =
+    searchParams.get("redirect") === "/checkout"
+      ? "/checkout"
+      : "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [checkingSession, setCheckingSession] = useState(true);
 
-  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
+  // Check whether this tab already has a valid session.
+  useEffect(() => {
+    let active = true;
+
+    async function checkExistingSession() {
+      const token = sessionStorage.getItem(SESSION_KEY);
+
+      if (!token) {
+        if (active) setCheckingSession(false);
+        return;
+      }
+
+      try {
+        const response = await fetch("/api/auth/me", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          cache: "no-store",
+        });
+
+        const data = await response.json();
+
+        if (!active) return;
+
+        if (response.ok && data.success) {
+          router.replace(redirectPath);
+          return;
+        }
+
+        sessionStorage.removeItem(SESSION_KEY);
+      } catch {
+        // Allow the login form to appear if session checking fails.
+      }
+
+      if (active) {
+        setCheckingSession(false);
+      }
+    }
+
+    void checkExistingSession();
+
+    return () => {
+      active = false;
+    };
+  }, [router, redirectPath]);
+
+  async function handleLogin(
+    e: React.FormEvent<HTMLFormElement>
+  ) {
     e.preventDefault();
     setError("");
     setLoading(true);
@@ -32,11 +89,28 @@ export default function LoginPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.message || "Login failed. Please try again.");
+        setError(
+          data.message || "Login failed. Please try again."
+        );
         return;
       }
 
-      router.push("/checkout");
+      if (!data.sessionToken) {
+        setError(
+          "Login succeeded, but a session could not be created."
+        );
+        return;
+      }
+
+      // Save this account's session only in the current tab.
+      sessionStorage.setItem(SESSION_KEY, data.sessionToken);
+
+      window.dispatchEvent(
+        new Event("nike-session-updated")
+      );
+
+      // Return the user to the requested destination.
+      router.replace(redirectPath);
       router.refresh();
     } catch {
       setError("Unable to connect. Please try again.");
@@ -47,6 +121,20 @@ export default function LoginPage() {
 
   const inputStyle =
     "w-full rounded-md border border-gray-300 bg-white px-4 py-3 text-black opacity-100 placeholder:text-gray-400 outline-none autofill:bg-white autofill:text-black focus:border-black";
+
+  if (checkingSession) {
+    return (
+      <>
+        <Navbar />
+
+        <main className="flex min-h-screen items-center justify-center bg-white">
+          <p className="text-sm font-medium text-gray-600">
+            Checking your session...
+          </p>
+        </main>
+      </>
+    );
+  }
 
   return (
     <>
@@ -104,7 +192,9 @@ export default function LoginPage() {
                 <input
                   type="checkbox"
                   checked={showPassword}
-                  onChange={(e) => setShowPassword(e.target.checked)}
+                  onChange={(e) =>
+                    setShowPassword(e.target.checked)
+                  }
                 />
                 Show password
               </label>

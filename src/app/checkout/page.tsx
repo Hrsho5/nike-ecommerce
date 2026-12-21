@@ -1,10 +1,15 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import { useCart } from "@/context/CartContext";
+
+const SESSION_KEY = "nike-tab-session";
+const CHECKOUT_DETAILS_KEY = "nike-checkout-details";
 
 interface CustomerDetails {
   name: string;
@@ -16,51 +21,138 @@ interface CustomerDetails {
   pincode: string;
 }
 
+type CustomerField = keyof CustomerDetails;
+
+const emptyCustomer: CustomerDetails = {
+  name: "",
+  email: "",
+  phone: "",
+  address: "",
+  city: "",
+  state: "",
+  pincode: "",
+};
+
+function formatPrice(value: string | number) {
+  const numericPrice = Number(
+    String(value ?? "").replace(/[₹,\s]/g, "")
+  );
+
+  if (!Number.isFinite(numericPrice)) {
+    return "₹0";
+  }
+
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+  }).format(numericPrice);
+}
+
 export default function CheckoutPage() {
   const { cartItems, clearCart } = useCart();
+  const router = useRouter();
 
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderId, setOrderId] = useState("");
   const [customer, setCustomer] = useState<CustomerDetails | null>(null);
+  const [formValues, setFormValues] =
+    useState<CustomerDetails>(emptyCustomer);
   const [orderTotal, setOrderTotal] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [stockError, setStockError] = useState(false);
+
+  // Restore previously entered checkout information.
+  useEffect(() => {
+    const savedDetails = sessionStorage.getItem(CHECKOUT_DETAILS_KEY);
+
+    if (!savedDetails) {
+      return;
+    }
+
+    let parsedDetails: Partial<CustomerDetails>;
+
+    try {
+      parsedDetails = JSON.parse(savedDetails);
+    } catch (err) {
+      console.error("Unable to restore checkout details:", err);
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setFormValues({
+        ...emptyCustomer,
+        ...parsedDetails,
+      });
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, []);
+
+  const handleInputChange = (
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
+    const { name, value } = event.target;
+    const field = name as CustomerField;
+
+    setFormValues((previous) => {
+      const updatedValues = {
+        ...previous,
+        [field]: value,
+      };
+
+      sessionStorage.setItem(
+        CHECKOUT_DETAILS_KEY,
+        JSON.stringify(updatedValues)
+      );
+
+      return updatedValues;
+    });
+  };
 
   const subtotal = cartItems.reduce((total, item) => {
-    const price = Number(item.price.replace(/[₹,]/g, ""));
-    return total + price * item.quantity;
+    const price = Number(
+      String(item.price).replace(/[₹,\s]/g, "")
+    );
+
+    return total + (Number.isFinite(price) ? price : 0) * item.quantity;
   }, 0);
 
-  const formatPrice = (price: number) =>
-    `₹${price.toLocaleString("en-IN")}`;
-
   const handlePlaceOrder = async (
-    event: React.FormEvent<HTMLFormElement>
+    event: FormEvent<HTMLFormElement>
   ) => {
     event.preventDefault();
 
     if (cartItems.length === 0 || isSubmitting) return;
 
+    const token = sessionStorage.getItem(SESSION_KEY);
+
+    if (!token) {
+      router.push("/login");
+      return;
+    }
+
     setIsSubmitting(true);
     setError("");
+    setStockError(false);
 
-    const formData = new FormData(event.currentTarget);
+    const customerDetails = { ...formValues };
 
-    const customerDetails: CustomerDetails = {
-      name: String(formData.get("name")),
-      email: String(formData.get("email")),
-      phone: String(formData.get("phone")),
-      address: String(formData.get("address")),
-      city: String(formData.get("city")),
-      state: String(formData.get("state")),
-      pincode: String(formData.get("pincode")),
-    };
+    // Keep the details safe if stock validation fails.
+    sessionStorage.setItem(
+      CHECKOUT_DETAILS_KEY,
+      JSON.stringify(customerDetails)
+    );
 
     try {
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           customer: customerDetails,
@@ -70,14 +162,33 @@ export default function CheckoutPage() {
 
       const data = await response.json();
 
+      if (response.status === 401) {
+        sessionStorage.removeItem(SESSION_KEY);
+        window.dispatchEvent(new Event("nike-session-updated"));
+        router.replace("/login");
+        return;
+      }
+
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Unable to place your order.");
+        const message =
+          data.message || "Unable to place your order.";
+
+        if (response.status === 409) {
+          setStockError(true);
+          setError(message);
+          return;
+        }
+
+        throw new Error(message);
       }
 
       setCustomer(customerDetails);
       setOrderId(data.order.orderId);
       setOrderTotal(data.order.total);
       setOrderPlaced(true);
+
+      // Clear saved details only after a successful order.
+      sessionStorage.removeItem(CHECKOUT_DETAILS_KEY);
 
       clearCart();
     } catch (err) {
@@ -202,6 +313,8 @@ export default function CheckoutPage() {
                   type="text"
                   name="name"
                   placeholder="Full Name"
+                  value={formValues.name}
+                  onChange={handleInputChange}
                   required
                   className="w-full rounded-lg border border-gray-300 px-5 py-4 outline-none focus:border-black"
                 />
@@ -210,6 +323,8 @@ export default function CheckoutPage() {
                   type="email"
                   name="email"
                   placeholder="Email Address"
+                  value={formValues.email}
+                  onChange={handleInputChange}
                   required
                   className="w-full rounded-lg border border-gray-300 px-5 py-4 outline-none focus:border-black"
                 />
@@ -218,6 +333,8 @@ export default function CheckoutPage() {
                   type="tel"
                   name="phone"
                   placeholder="Phone Number"
+                  value={formValues.phone}
+                  onChange={handleInputChange}
                   pattern="[0-9]{10}"
                   title="Enter a valid 10-digit phone number"
                   required
@@ -236,6 +353,8 @@ export default function CheckoutPage() {
                   type="text"
                   name="address"
                   placeholder="House Number, Street Address"
+                  value={formValues.address}
+                  onChange={handleInputChange}
                   required
                   className="w-full rounded-lg border border-gray-300 px-5 py-4 outline-none focus:border-black"
                 />
@@ -244,6 +363,8 @@ export default function CheckoutPage() {
                   type="text"
                   name="city"
                   placeholder="City"
+                  value={formValues.city}
+                  onChange={handleInputChange}
                   required
                   className="w-full rounded-lg border border-gray-300 px-5 py-4 outline-none focus:border-black"
                 />
@@ -252,6 +373,8 @@ export default function CheckoutPage() {
                   type="text"
                   name="state"
                   placeholder="State"
+                  value={formValues.state}
+                  onChange={handleInputChange}
                   required
                   className="w-full rounded-lg border border-gray-300 px-5 py-4 outline-none focus:border-black"
                 />
@@ -260,6 +383,8 @@ export default function CheckoutPage() {
                   type="text"
                   name="pincode"
                   placeholder="PIN Code"
+                  value={formValues.pincode}
+                  onChange={handleInputChange}
                   pattern="[0-9]{6}"
                   title="Enter a valid 6-digit PIN code"
                   required
@@ -268,7 +393,37 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            {error && (
+            {stockError && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 p-5">
+                <div className="flex items-start gap-3">
+                  <span className="text-xl text-amber-600">⚠</span>
+
+                  <div className="flex-1">
+                    <h3 className="font-bold text-amber-900">
+                      Stock Availability Changed
+                    </h3>
+
+                    <p className="mt-2 text-sm leading-6 text-amber-800">
+                      {error}
+                    </p>
+
+                    <p className="mt-2 text-sm text-amber-800">
+                      Your checkout information has been saved. Edit
+                      your bag and return here to complete your order.
+                    </p>
+
+                    <Link
+                      href="/cart?returnTo=checkout"
+                      className="mt-4 inline-flex rounded-full bg-black px-6 py-3 text-sm font-semibold text-white transition hover:bg-gray-800"
+                    >
+                      Edit Cart
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {error && !stockError && (
               <p className="rounded-lg bg-red-50 p-4 text-sm text-red-600">
                 {error}
               </p>
@@ -293,8 +448,10 @@ export default function CheckoutPage() {
             <div className="mt-6 space-y-5">
               {cartItems.map((item) => {
                 const price = Number(
-                  item.price.replace(/[₹,]/g, "")
+                  String(item.price).replace(/[₹,\s]/g, "")
                 );
+
+                const validPrice = Number.isFinite(price) ? price : 0;
 
                 return (
                   <div
@@ -314,7 +471,7 @@ export default function CheckoutPage() {
                     </div>
 
                     <p className="shrink-0 font-semibold">
-                      {formatPrice(price * item.quantity)}
+                      {formatPrice(validPrice * item.quantity)}
                     </p>
                   </div>
                 );

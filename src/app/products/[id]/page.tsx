@@ -1,5 +1,6 @@
 
 import Link from "next/link";
+import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import { notFound } from "next/navigation";
 import AddToBagButton from "@/components/AddToBagButton";
@@ -30,7 +31,28 @@ export default async function ProductDetails({
     notFound();
   }
 
-  // Convert MongoDB ObjectId and document values into plain JSON data.
+  // Format product price in Indian Rupees.
+  const rawPrice = String(product.price ?? "").replace(/[₹,\s]/g, "");
+  const numericPrice = Number(rawPrice);
+
+  const formattedPrice =
+    rawPrice !== "" && Number.isFinite(numericPrice)
+      ? new Intl.NumberFormat("en-IN", {
+          style: "currency",
+          currency: "INR",
+          maximumFractionDigits: 2,
+        }).format(numericPrice)
+      : String(product.price ?? "");
+
+  // Determine product stock availability.
+  const stock = Math.max(
+    0,
+    Number.isInteger(Number(product.stock))
+      ? Number(product.stock)
+      : 0
+  );
+
+  // Convert MongoDB document into plain JSON data.
   const serializableProduct = JSON.parse(
     JSON.stringify(product)
   );
@@ -41,12 +63,14 @@ export default async function ProductDetails({
 
       <section className="px-6 py-16 md:px-16">
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 md:grid-cols-2">
-
           <div className="overflow-hidden rounded-2xl bg-gray-100">
-            <img
+            <Image
               src={product.image}
               alt={product.name}
+              width={700}
+              height={700}
               className="h-full w-full object-cover"
+              priority
             />
           </div>
 
@@ -60,8 +84,25 @@ export default async function ProductDetails({
             </h1>
 
             <p className="mt-5 text-2xl font-bold">
-              {product.price}
+              {formattedPrice}
             </p>
+
+            {/* Stock Availability */}
+            <div className="mt-4">
+              {stock === 0 ? (
+                <p className="text-sm font-semibold text-red-600">
+                  Out of Stock
+                </p>
+              ) : stock <= 5 ? (
+                <p className="text-sm font-semibold text-amber-600">
+                  Only {stock} left in stock
+                </p>
+              ) : (
+                <p className="text-sm font-semibold text-green-700">
+                  In Stock
+                </p>
+              )}
+            </div>
 
             <p className="mt-6 leading-7 text-gray-600">
               {product.description ||
@@ -79,7 +120,6 @@ export default async function ProductDetails({
               ← Back to Products
             </Link>
           </div>
-
         </div>
       </section>
     </main>

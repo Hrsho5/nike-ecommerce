@@ -15,6 +15,7 @@ interface Product {
   image: string;
   collection?: string;
   description?: string;
+  stock: number;
 }
 
 export default function ProductsPage() {
@@ -27,7 +28,7 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Fetch products from MongoDB through our API
+  // Fetch products from MongoDB through our API.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -101,12 +102,12 @@ export default function ProductsPage() {
     urlCategory === "Men"
       ? "Men's Collection"
       : urlCategory === "Women"
-      ? "Women's Collection"
-      : urlCategory === "Kids"
-      ? "Kids' Collection"
-      : urlCategory === "New"
-      ? "New Releases"
-      : "All Products";
+        ? "Women's Collection"
+        : urlCategory === "Kids"
+          ? "Kids' Collection"
+          : urlCategory === "New"
+            ? "New Releases"
+            : "All Products";
 
   return (
     <main className="min-h-screen bg-white text-black">
@@ -159,7 +160,11 @@ export default function ProductsPage() {
             {filteredProducts.length > 0 ? (
               <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
                 {filteredProducts.map((product) => (
-                  <ProductCard key={product.id} {...product} />
+                  <ProductCard
+                    key={product.id}
+                    {...product}
+                    stock={product.stock ?? 0}
+                  />
                 ))}
               </div>
             ) : (
