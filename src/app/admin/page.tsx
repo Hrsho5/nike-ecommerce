@@ -5,8 +5,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-const SESSION_KEY = "nike-tab-session";
-
 interface DashboardStatistics {
   totalRevenue: number;
   totalOrders: number;
@@ -47,19 +45,10 @@ export default function AdminDashboard() {
     let active = true;
 
     const fetchDashboard = async () => {
-      const token = sessionStorage.getItem(SESSION_KEY);
-
-      if (!token) {
-        router.replace("/login");
-        return;
-      }
-
       try {
         const response = await fetch("/api/admin/dashboard", {
           method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          credentials: "same-origin",
           cache: "no-store",
         });
 
@@ -68,8 +57,6 @@ export default function AdminDashboard() {
         if (!active) return;
 
         if (response.status === 401) {
-          sessionStorage.removeItem(SESSION_KEY);
-          window.dispatchEvent(new Event("nike-session-updated"));
           router.replace("/login");
           return;
         }
@@ -123,7 +110,7 @@ export default function AdminDashboard() {
         </p>
 
         <button
-          onClick={() => window.location.reload()}
+          onClick={() => router.refresh()}
           className="mt-4 rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white"
         >
           Try Again

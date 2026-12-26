@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminAuth";
 import { getSessionToken } from "@/lib/sessionAuth";
@@ -7,14 +6,27 @@ import Order from "@/models/Order";
 import Product from "@/models/Product";
 import User from "@/models/User";
 
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+};
+
 export async function GET(request: NextRequest) {
   try {
-    // Verify admin access using the current tab's session.
+    // Verify admin access using the current session.
     const token = getSessionToken(request);
     const auth = await requireAdmin(token);
 
-    if (!auth.user) {
-      return auth.response;
+    if (auth.response) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Admin authentication required.",
+        },
+        {
+          status: auth.response.status,
+          headers: NO_STORE_HEADERS,
+        }
+      );
     }
 
     await connectDB();
@@ -29,20 +41,26 @@ export async function GET(request: NextRequest) {
     ] = await Promise.all([
       Order.countDocuments(),
 
-      User.countDocuments({ role: "customer" }),
+      User.countDocuments({
+        role: "customer",
+      }),
 
       Product.countDocuments(),
 
       Order.aggregate([
         {
           $match: {
-            paymentStatus: { $regex: /^paid$/i },
+            paymentStatus: {
+              $regex: /^paid$/i,
+            },
           },
         },
         {
           $group: {
             _id: null,
-            totalRevenue: { $sum: "$total" },
+            totalRevenue: {
+              $sum: "$total",
+            },
           },
         },
       ]),
@@ -56,7 +74,8 @@ export async function GET(request: NextRequest) {
         .lean(),
     ]);
 
-    const totalRevenue = revenueResult[0]?.totalRevenue || 0;
+    const totalRevenue =
+      revenueResult[0]?.totalRevenue || 0;
 
     // Prepare recent orders.
     const formattedOrders = recentOrders.map((order) => ({
@@ -84,7 +103,7 @@ export async function GET(request: NextRequest) {
         recentOrders: formattedOrders,
       },
       {
-        headers: { "Cache-Control": "no-store" },
+        headers: NO_STORE_HEADERS,
       }
     );
   } catch (error) {
@@ -95,7 +114,10 @@ export async function GET(request: NextRequest) {
         success: false,
         message: "Unable to fetch dashboard data.",
       },
-      { status: 500 }
+      {
+        status: 500,
+        headers: NO_STORE_HEADERS,
+      }
     );
   }
 }

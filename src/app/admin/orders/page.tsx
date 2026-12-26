@@ -1,10 +1,7 @@
-
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-
-const SESSION_KEY = "nike-tab-session";
 
 const ORDER_STATUSES = [
   "Pending",
@@ -12,6 +9,8 @@ const ORDER_STATUSES = [
   "Shipped",
   "Delivered",
 ];
+
+const SESSION_EVENT = "nike-session-updated";
 
 interface OrderItem {
   productId: number;
@@ -91,39 +90,49 @@ export default function AdminOrdersPage() {
   const [updatingOrder, setUpdatingOrder] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState("");
 
-  // Initial loading.
-  useEffect(() => {
-    let cancelled = false;
+  const requestVersion = useRef(0);
+  const mountedRef = useRef(false);
 
-    const loadOrders = async () => {
-      const token = sessionStorage.getItem(SESSION_KEY);
+  // Fetch orders.
+  const fetchOrders = useCallback(
+    async (
+      showLoading = true,
+      isActive: () => boolean = () => mountedRef.current
+    ) => {
+      const currentVersion = ++requestVersion.current;
 
-      if (!token) {
-        router.replace("/login");
-        return;
+      if (!isActive()) return;
+
+      const isCurrentRequest = () =>
+        isActive() && currentVersion === requestVersion.current;
+
+      if (showLoading) {
+        setLoading(true);
+        setError("");
+        setSuccessMessage("");
       }
 
       try {
         const response = await fetch("/api/admin/orders", {
           method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          credentials: "same-origin",
           cache: "no-store",
         });
 
         const data = await response.json();
 
-        if (cancelled) return;
+        if (!isCurrentRequest()) return;
 
         if (response.status === 401) {
-          sessionStorage.removeItem(SESSION_KEY);
-          window.dispatchEvent(new Event("nike-session-updated"));
+          setOrders([]);
+          setExpandedOrder(null);
           router.replace("/login");
           return;
         }
 
         if (response.status === 403) {
+          setOrders([]);
+          setExpandedOrder(null);
           router.replace("/");
           return;
         }
@@ -135,7 +144,7 @@ export default function AdminOrdersPage() {
         setOrders(data.orders || []);
         setError("");
       } catch (err) {
-        if (cancelled) return;
+        if (!isCurrentRequest()) return;
 
         console.error("Admin Orders Error:", err);
 
@@ -145,84 +154,81 @@ export default function AdminOrdersPage() {
             : "Unable to load orders."
         );
       } finally {
-        if (!cancelled) {
+        if (isCurrentRequest()) {
           setLoading(false);
         }
       }
+    },
+    [router]
+  );
+
+  // Initial loading and session monitoring.
+  useEffect(() => {
+    let isActive = true;
+
+    mountedRef.current = true;
+
+    const checkIsActive = () => isActive;
+
+    const handleSessionChange = () => {
+      void fetchOrders(false, checkIsActive);
     };
 
-    void loadOrders();
+    const handleFocus = () => {
+      void fetchOrders(false, checkIsActive);
+    };
+
+    const channel =
+      typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel("nike-session")
+        : null;
+
+    if (channel) {
+      channel.onmessage = handleSessionChange;
+    }
+
+    window.addEventListener(SESSION_EVENT, handleSessionChange);
+    window.addEventListener("storage", handleSessionChange);
+    window.addEventListener("focus", handleFocus);
+
+    // Schedule the initial fetch after the effect has completed.
+    Promise.resolve().then(() => {
+      if (isActive) {
+        void fetchOrders(false, checkIsActive);
+      }
+    });
 
     return () => {
-      cancelled = true;
-    };
-  }, [router]);
+      isActive = false;
+      mountedRef.current = false;
 
-  // Manual refresh.
-  const fetchOrders = useCallback(async () => {
-    setLoading(true);
-    setError("");
+      channel?.close();
 
-    const token = sessionStorage.getItem(SESSION_KEY);
-
-    if (!token) {
-      router.replace("/login");
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const response = await fetch("/api/admin/orders", {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        cache: "no-store",
-      });
-
-      const data = await response.json();
-
-      if (response.status === 401) {
-        sessionStorage.removeItem(SESSION_KEY);
-        window.dispatchEvent(new Event("nike-session-updated"));
-        router.replace("/login");
-        return;
-      }
-
-      if (response.status === 403) {
-        router.replace("/");
-        return;
-      }
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || "Unable to fetch orders.");
-      }
-
-      setOrders(data.orders || []);
-      setError("");
-    } catch (err) {
-      console.error("Admin Orders Error:", err);
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load orders."
+      window.removeEventListener(
+        SESSION_EVENT,
+        handleSessionChange
       );
-    } finally {
-      setLoading(false);
-    }
-  }, [router]);
 
+      window.removeEventListener(
+        "storage",
+        handleSessionChange
+      );
+
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, [fetchOrders]);
+
+  // Update order status.
   const updateOrderStatus = async (
     orderId: string,
     status: string
   ) => {
-    const token = sessionStorage.getItem(SESSION_KEY);
-
-    if (!token) {
-      router.replace("/login");
+    if (!ORDER_STATUSES.includes(status)) {
+      setError("Invalid order status.");
       return;
     }
+
+    if (updatingOrder) return;
 
     setUpdatingOrder(orderId);
     setError("");
@@ -231,9 +237,9 @@ export default function AdminOrdersPage() {
     try {
       const response = await fetch("/api/admin/orders", {
         method: "PATCH",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           orderId,
@@ -244,13 +250,15 @@ export default function AdminOrdersPage() {
       const data = await response.json();
 
       if (response.status === 401) {
-        sessionStorage.removeItem(SESSION_KEY);
-        window.dispatchEvent(new Event("nike-session-updated"));
+        setOrders([]);
+        setExpandedOrder(null);
         router.replace("/login");
         return;
       }
 
       if (response.status === 403) {
+        setOrders([]);
+        setExpandedOrder(null);
         router.replace("/");
         return;
       }
@@ -270,7 +278,7 @@ export default function AdminOrdersPage() {
       );
 
       setSuccessMessage(
-        `Order ${orderId} status updated to ${status}.`
+        `Order ${orderId} status updated to ${data.order.status}.`
       );
     } catch (err) {
       console.error("Order Status Update Error:", err);
@@ -280,11 +288,14 @@ export default function AdminOrdersPage() {
           ? err.message
           : "Unable to update order status."
       );
+
+      void fetchOrders(false);
     } finally {
       setUpdatingOrder(null);
     }
   };
 
+  // Search and status filtering.
   const filteredOrders = orders.filter((order) => {
     const searchValue = search.toLowerCase().trim();
 
@@ -300,6 +311,7 @@ export default function AdminOrdersPage() {
     return matchesSearch && matchesStatus;
   });
 
+  // Calculate total item quantities.
   const totalItems = (items: OrderItem[]) =>
     items.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -333,8 +345,10 @@ export default function AdminOrdersPage() {
         </div>
 
         <button
-          onClick={() => void fetchOrders()}
-          className="w-full rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-900 transition hover:bg-gray-100 sm:w-auto"
+          type="button"
+          onClick={() => void fetchOrders(true)}
+          disabled={loading}
+          className="w-full rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-900 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           Refresh Orders
         </button>
@@ -342,14 +356,20 @@ export default function AdminOrdersPage() {
 
       {/* Error Message */}
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+        >
           {error}
         </div>
       )}
 
       {/* Success Message */}
       {successMessage && (
-        <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+        <div
+          role="status"
+          className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800"
+        >
           {successMessage}
         </div>
       )}
@@ -360,6 +380,7 @@ export default function AdminOrdersPage() {
           <p className="text-sm font-medium text-gray-600">
             Total Orders
           </p>
+
           <p className="mt-2 text-2xl font-bold text-gray-950">
             {orders.length}
           </p>
@@ -369,10 +390,13 @@ export default function AdminOrdersPage() {
           <p className="text-sm font-medium text-gray-600">
             Pending Orders
           </p>
+
           <p className="mt-2 text-2xl font-bold text-gray-950">
-            {orders.filter(
-              (order) => order.status.toLowerCase() === "pending"
-            ).length}
+            {
+              orders.filter(
+                (order) => order.status.toLowerCase() === "pending"
+              ).length
+            }
           </p>
         </div>
 
@@ -380,10 +404,13 @@ export default function AdminOrdersPage() {
           <p className="text-sm font-medium text-gray-600">
             Delivered Orders
           </p>
+
           <p className="mt-2 text-2xl font-bold text-gray-950">
-            {orders.filter(
-              (order) => order.status.toLowerCase() === "delivered"
-            ).length}
+            {
+              orders.filter(
+                (order) => order.status.toLowerCase() === "delivered"
+              ).length
+            }
           </p>
         </div>
       </div>
@@ -405,6 +432,7 @@ export default function AdminOrdersPage() {
             className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-900 outline-none focus:border-black md:w-auto"
           >
             <option value="All">All Statuses</option>
+
             {ORDER_STATUSES.map((status) => (
               <option key={status} value={status}>
                 {status}
@@ -427,6 +455,7 @@ export default function AdminOrdersPage() {
             <p className="font-semibold text-gray-800">
               No orders found.
             </p>
+
             <p className="mt-2 text-sm text-gray-500">
               Try changing your search or status filter.
             </p>
@@ -461,6 +490,7 @@ export default function AdminOrdersPage() {
                       <p className="font-semibold text-gray-900">
                         {order.customer.name}
                       </p>
+
                       <p className="mt-1 text-xs text-gray-500">
                         {order.customer.email}
                       </p>
@@ -526,6 +556,7 @@ export default function AdminOrdersPage() {
 
                     <td className="px-5 py-4">
                       <button
+                        type="button"
                         onClick={() =>
                           setExpandedOrder(
                             expandedOrder === order.orderId
@@ -549,7 +580,7 @@ export default function AdminOrdersPage() {
         )}
       </div>
 
-      {/* Right-side Order Details Drawer */}
+      {/* Order Details Drawer */}
       {selectedOrder && (
         <div
           className="fixed inset-0 z-50 flex justify-end bg-black/40"
@@ -569,12 +600,14 @@ export default function AdminOrdersPage() {
                 <h2 className="text-lg font-bold text-gray-950 sm:text-xl">
                   Order Details
                 </h2>
+
                 <p className="mt-1 wrap-break-word text-sm text-gray-500">
                   {selectedOrder.orderId}
                 </p>
               </div>
 
               <button
+                type="button"
                 onClick={closeOrderDetails}
                 className="ml-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl text-gray-600 transition hover:bg-gray-100 hover:text-gray-950"
                 aria-label="Close order details"
@@ -591,6 +624,7 @@ export default function AdminOrdersPage() {
                   <p className="text-sm text-gray-500">
                     Order Date
                   </p>
+
                   <p className="mt-1 text-sm font-semibold text-gray-900">
                     {formatDate(selectedOrder.createdAt)}
                   </p>
@@ -612,6 +646,7 @@ export default function AdminOrdersPage() {
                 <div className="space-y-3 text-sm">
                   <div>
                     <p className="text-gray-500">Name</p>
+
                     <p className="mt-1 font-medium text-gray-900">
                       {selectedOrder.customer.name}
                     </p>
@@ -619,6 +654,7 @@ export default function AdminOrdersPage() {
 
                   <div>
                     <p className="text-gray-500">Email</p>
+
                     <p className="mt-1 break-all font-medium text-gray-900">
                       {selectedOrder.customer.email}
                     </p>
@@ -626,6 +662,7 @@ export default function AdminOrdersPage() {
 
                   <div>
                     <p className="text-gray-500">Phone</p>
+
                     <p className="mt-1 font-medium text-gray-900">
                       {selectedOrder.customer.phone}
                     </p>
@@ -704,6 +741,7 @@ export default function AdminOrdersPage() {
                   <span className="text-gray-500">
                     Payment Status
                   </span>
+
                   <span className="rounded-full bg-gray-100 px-3 py-1 font-semibold text-gray-800">
                     {selectedOrder.paymentStatus}
                   </span>
@@ -714,6 +752,7 @@ export default function AdminOrdersPage() {
               <section className="space-y-3 border-t border-gray-200 pt-5">
                 <div className="flex justify-between gap-3 text-sm text-gray-700">
                   <span>Subtotal</span>
+
                   <span className="whitespace-nowrap">
                     {formatCurrency(selectedOrder.subtotal)}
                   </span>
@@ -721,6 +760,7 @@ export default function AdminOrdersPage() {
 
                 <div className="flex justify-between gap-3 text-sm text-gray-700">
                   <span>Shipping</span>
+
                   <span className="whitespace-nowrap">
                     {formatCurrency(selectedOrder.shipping)}
                   </span>
@@ -728,6 +768,7 @@ export default function AdminOrdersPage() {
 
                 <div className="flex justify-between gap-3 border-t border-gray-200 pt-4 text-lg font-bold text-gray-950">
                   <span>Total</span>
+
                   <span className="whitespace-nowrap">
                     {formatCurrency(selectedOrder.total)}
                   </span>
@@ -738,6 +779,7 @@ export default function AdminOrdersPage() {
             {/* Drawer Footer */}
             <div className="border-t border-gray-200 p-4 sm:p-5">
               <button
+                type="button"
                 onClick={closeOrderDetails}
                 className="w-full rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white transition hover:bg-gray-800"
               >

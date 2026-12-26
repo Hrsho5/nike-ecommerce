@@ -1,6 +1,6 @@
 # Nike E-Commerce Website
 
-A full-stack Nike-inspired eCommerce web application built using **Next.js, React, TypeScript, Tailwind CSS, and MongoDB**. The application provides a complete shopping experience with product browsing, customer authentication, cart management, checkout, order tracking, inventory management, and an administrative dashboard.
+A full-stack Nike-inspired eCommerce web application built using **Next.js, React, TypeScript, Tailwind CSS, and MongoDB**. The application provides a shopping experience with product browsing, customer authentication, cart management, checkout, order tracking, inventory management, and an administrative dashboard.
 
 ## Features Implemented
 
@@ -21,20 +21,26 @@ A full-stack Nike-inspired eCommerce web application built using **Next.js, Reac
 - Remove products from the cart.
 - Guest cart functionality without requiring login.
 - Account-specific cart persistence.
-- Cart synchronization across multiple tabs for the same account.
+- Cart synchronization across multiple tabs.
 - Automatic subtotal calculation.
 - Guest cart merging after customer login.
+- Protection against mixing cart data between different accounts.
 
 ### 3. User Authentication and Account Management
 - Customer registration and login.
-- Password hashing for secure password storage.
-- Session-based authentication using randomly generated tokens.
+- Password hashing using bcrypt.
+- Server-side session management using randomly generated tokens.
 - SHA-256 hashing of session tokens before database storage.
-- Seven-day session expiration.
+- Authentication using secure HttpOnly cookies.
+- Seven-day inactivity expiration with a thirty-day absolute session lifetime.
+- Session expiration refreshed through authenticated activity.
+- Previous browser session revocation when logging in or registering another account.
+- Logout functionality with server-side session revocation.
+- Password change functionality.
+- Revocation of existing sessions after a password change.
 - Customer account page.
-- Login-required checkout.
-- Logout functionality with session revocation.
 - Role-based access control for customers and administrators.
+- Login-required checkout.
 
 ### 4. Checkout and Order Management
 - Customer contact and delivery information.
@@ -107,7 +113,7 @@ A full-stack Nike-inspired eCommerce web application built using **Next.js, Reac
 | MongoDB Atlas | Database |
 | Mongoose | Database modelling |
 | Node.js | Server-side runtime |
-| bcrypt | Password hashing |
+| bcryptjs | Password hashing |
 | Web APIs | HTTP requests and session handling |
 
 ## Project Structure
@@ -187,6 +193,15 @@ npm run dev
 ```text
 http://localhost:3000
 ```
+
+## Available Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Create a production build |
+| `npm run start` | Start the production server |
+| `npm run lint` | Run ESLint checks |
 
 ## Environment Variables
 

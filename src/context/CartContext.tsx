@@ -31,13 +31,14 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-const SESSION_KEY = "nike-tab-session";
 const GUEST_CART_KEY = "nike-cart-guest";
 const CART_EVENT = "nike-cart-updated";
 const SESSION_EVENT = "nike-session-updated";
+const SESSION_BROADCAST_KEY = "nike-session-broadcast";
 
 let currentUserId: string | null = null;
 let accountSaveQueue: Promise<void> = Promise.resolve();
+let sessionChannel: BroadcastChannel | null = null;
 
 const userListeners = new Set<() => void>();
 
@@ -99,7 +100,6 @@ function setCurrentUserId(userId: string | null) {
   currentUserId = userId;
 
   userListeners.forEach((listener) => listener());
-
   notifyCartChange();
 }
 
@@ -109,6 +109,37 @@ function subscribeToCart(callback: () => void) {
   return () => {
     window.removeEventListener(CART_EVENT, callback);
   };
+}
+
+/**
+ * Notify this tab and other tabs that the browser session changed.
+ * The cookie itself remains inaccessible to JavaScript.
+ */
+export function notifySessionChange() {
+  if (typeof window === "undefined") return;
+
+  window.dispatchEvent(new Event(SESSION_EVENT));
+
+  try {
+    if ("BroadcastChannel" in window) {
+      if (!sessionChannel) {
+        sessionChannel = new BroadcastChannel(SESSION_EVENT);
+      }
+
+      sessionChannel.postMessage({ type: "session-changed" });
+    }
+  } catch {
+    // The storage event below remains as a fallback.
+  }
+
+  try {
+    localStorage.setItem(
+      SESSION_BROADCAST_KEY,
+      String(Date.now())
+    );
+  } catch {
+    // Cross-tab notification may be unavailable in restricted storage.
+  }
 }
 
 // Merge guest products with the existing MongoDB cart.
@@ -140,28 +171,27 @@ function mergeCarts(
   return mergedItems;
 }
 
-// Save the registered user's cart to MongoDB.
+// Save a registered user's cart to MongoDB.
+// The API verifies expectedUserId against the cookie session.
 function saveAccountCart(
   items: CartItem[],
-  token: string
+  userId: string
 ) {
-  // Keep saves in order so rapid cart changes do not overwrite
-  // one another within the same browser tab.
   accountSaveQueue = accountSaveQueue
     .then(async () => {
-      // Do not send an old account's queued save after logout
-      // or after this tab has switched to another session.
-      if (sessionStorage.getItem(SESSION_KEY) !== token) {
-        return;
-      }
+      // Skip queued saves after this tab changes account.
+      if (currentUserId !== userId) return;
 
       const response = await fetch("/api/cart", {
         method: "PUT",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ items }),
+        body: JSON.stringify({
+          items,
+          expectedUserId: userId,
+        }),
       });
 
       if (!response.ok) {
@@ -175,12 +205,10 @@ function saveAccountCart(
 
 // Fetch the registered user's cart from MongoDB.
 async function fetchAccountCart(
-  token: string
+  expectedUserId: string
 ): Promise<CartItem[]> {
   const response = await fetch("/api/cart", {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    credentials: "same-origin",
     cache: "no-store",
   });
 
@@ -190,8 +218,12 @@ async function fetchAccountCart(
 
   const data = await response.json();
 
-  if (!data.success || !Array.isArray(data.items)) {
-    throw new Error("Invalid cart response.");
+  if (
+    !data.success ||
+    String(data.userId) !== expectedUserId ||
+    !Array.isArray(data.items)
+  ) {
+    throw new Error("Account changed or invalid cart response.");
   }
 
   return parseCart(JSON.stringify(data.items));
@@ -211,38 +243,27 @@ export function CartProvider({
   // Identifies the newest authentication/cart loading request.
   const requestVersion = useRef(0);
 
-  // Verify this tab's session and load its account cart.
+  // Verify the cookie session and load the corresponding account cart.
   const checkCurrentUser = useCallback(async () => {
     const requestId = ++requestVersion.current;
-    const token = sessionStorage.getItem(SESSION_KEY);
 
     const isCurrentRequest = () =>
-      requestVersion.current === requestId &&
-      sessionStorage.getItem(SESSION_KEY) === token;
-
-    if (!token) {
-      setCurrentUserId(null);
-      return;
-    }
+      requestVersion.current === requestId;
 
     try {
       const authResponse = await fetch("/api/auth/me", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        credentials: "same-origin",
         cache: "no-store",
       });
 
-      // Ignore responses belonging to an older session/request.
       if (!isCurrentRequest()) return;
 
-      if (authResponse.status === 401) {
-        sessionStorage.removeItem(SESSION_KEY);
+      // If authentication cannot be verified, do not keep showing
+      // the previously active account's cart.
+      if (!authResponse.ok) {
         setCurrentUserId(null);
         return;
       }
-
-      if (!authResponse.ok) return;
 
       const authData = await authResponse.json();
 
@@ -258,9 +279,18 @@ export function CartProvider({
         return;
       }
 
-      const accountItems = await fetchAccountCart(token);
+      // Remember the previous identity before switching.
+      // This determines whether guest-cart merging is allowed.
+      const previousUserId = currentUserId;
 
-      // The account may have changed while the cart was loading.
+      // Switch identity immediately after confirming the account.
+      // The cart now reads only this account's cache (or an empty cart).
+      // Account A's cart cannot remain visible while Account B loads.
+      setCurrentUserId(nextUserId);
+
+      // Fetch the newly active account's cart from MongoDB.
+      const accountItems = await fetchAccountCart(nextUserId);
+
       if (!isCurrentRequest()) return;
 
       let finalItems = accountItems;
@@ -269,26 +299,27 @@ export function CartProvider({
         sessionStorage.getItem(GUEST_CART_KEY) || "[]"
       );
 
-      // Merge guest items only when moving from a guest session
-      // to a registered account.
-      if (!currentUserId && guestItems.length > 0) {
+      // Merge guest items only when moving from guest to an account.
+      // Switching directly from Account A to Account B never merges A's cart.
+      if (!previousUserId && guestItems.length > 0) {
         finalItems = mergeCarts(accountItems, guestItems);
 
         const saveResponse = await fetch("/api/cart", {
           method: "PUT",
+          credentials: "same-origin",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ items: finalItems }),
+          body: JSON.stringify({
+            items: finalItems,
+            expectedUserId: nextUserId,
+          }),
         });
 
         if (!saveResponse.ok) {
           throw new Error("Unable to merge guest cart.");
         }
 
-        // Do not remove guest items if the session changed
-        // while the merge request was running.
         if (!isCurrentRequest()) return;
 
         sessionStorage.removeItem(GUEST_CART_KEY);
@@ -296,14 +327,12 @@ export function CartProvider({
 
       if (!isCurrentRequest()) return;
 
+      // Store only the confirmed account's cart in its own cache.
       sessionStorage.setItem(
         getCartKey(nextUserId),
         JSON.stringify(finalItems)
       );
 
-      setCurrentUserId(nextUserId);
-
-      // Refresh the displayed cart even if the user ID did not change.
       notifyCartChange();
     } catch (error) {
       if (isCurrentRequest()) {
@@ -322,27 +351,48 @@ export function CartProvider({
       void checkCurrentUser();
     };
 
+    const handleStorageChange = (event: StorageEvent) => {
+      if (event.key === SESSION_BROADCAST_KEY) {
+        void checkCurrentUser();
+      }
+    };
+
+    let channel: BroadcastChannel | null = null;
+
+    if ("BroadcastChannel" in window) {
+      try {
+        channel = new BroadcastChannel(SESSION_EVENT);
+        channel.addEventListener(
+          "message",
+          handleSessionChange
+        );
+      } catch {
+        channel = null;
+      }
+    }
+
     window.addEventListener(
       SESSION_EVENT,
       handleSessionChange
     );
-
+    window.addEventListener("storage", handleStorageChange);
     window.addEventListener("focus", handleSessionChange);
 
     return () => {
-      // Invalidate any requests still running when the provider
-      // is unmounted.
       requestVersion.current += 1;
 
       window.removeEventListener(
         SESSION_EVENT,
         handleSessionChange
       );
+      window.removeEventListener("storage", handleStorageChange);
+      window.removeEventListener("focus", handleSessionChange);
 
-      window.removeEventListener(
-        "focus",
+      channel?.removeEventListener(
+        "message",
         handleSessionChange
       );
+      channel?.close();
     };
   }, [checkCurrentUser]);
 
@@ -372,11 +422,7 @@ export function CartProvider({
       notifyCartChange();
 
       if (userId) {
-        const token = sessionStorage.getItem(SESSION_KEY);
-
-        if (token) {
-          saveAccountCart(items, token);
-        }
+        saveAccountCart(items, userId);
       }
     },
     [userId]

@@ -8,9 +8,6 @@ import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import { useCart } from "@/context/CartContext";
 
-const SESSION_KEY = "nike-tab-session";
-const CHECKOUT_DETAILS_KEY = "nike-checkout-details";
-
 interface CustomerDetails {
   name: string;
   email: string;
@@ -32,6 +29,10 @@ const emptyCustomer: CustomerDetails = {
   state: "",
   pincode: "",
 };
+
+function getCheckoutDetailsKey(userId: string) {
+  return `nike-checkout-details-${userId}`;
+}
 
 function formatPrice(value: string | number) {
   const numericPrice = Number(
@@ -63,34 +64,89 @@ export default function CheckoutPage() {
   const [error, setError] = useState("");
   const [stockError, setStockError] = useState(false);
 
-  // Restore previously entered checkout information.
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [checkoutUserId, setCheckoutUserId] = useState("");
+  const [checkoutDetailsKey, setCheckoutDetailsKey] = useState("");
+
+  // Verify login as soon as the checkout page opens.
+  // Restore checkout details belonging only to the authenticated account.
   useEffect(() => {
-    const savedDetails = sessionStorage.getItem(CHECKOUT_DETAILS_KEY);
+    let active = true;
 
-    if (!savedDetails) {
-      return;
+    async function verifyCheckoutSession() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+
+        if (!active) return;
+
+        if (response.status === 401) {
+          router.replace("/login?redirect=/checkout");
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error("Unable to verify your login session.");
+        }
+
+        const data = await response.json();
+        const userId = data.user?.id;
+
+        if (!data.success || typeof userId !== "string" || !userId) {
+          throw new Error("Your login session could not be verified.");
+        }
+
+        if (!active) return;
+
+        const detailsKey = getCheckoutDetailsKey(userId);
+
+        setCheckoutUserId(userId);
+        setCheckoutDetailsKey(detailsKey);
+
+        const savedDetails = sessionStorage.getItem(detailsKey);
+
+        if (savedDetails) {
+          try {
+            const parsedDetails = JSON.parse(savedDetails);
+
+            if (
+              parsedDetails &&
+              typeof parsedDetails === "object" &&
+              !Array.isArray(parsedDetails)
+            ) {
+              setFormValues({
+                ...emptyCustomer,
+                ...parsedDetails,
+              });
+            }
+          } catch {
+            sessionStorage.removeItem(detailsKey);
+          }
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to verify your login session."
+          );
+        }
+      } finally {
+        if (active) {
+          setCheckingSession(false);
+        }
+      }
     }
 
-    let parsedDetails: Partial<CustomerDetails>;
-
-    try {
-      parsedDetails = JSON.parse(savedDetails);
-    } catch (err) {
-      console.error("Unable to restore checkout details:", err);
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      setFormValues({
-        ...emptyCustomer,
-        ...parsedDetails,
-      });
-    }, 0);
+    void verifyCheckoutSession();
 
     return () => {
-      window.clearTimeout(timeoutId);
+      active = false;
     };
-  }, []);
+  }, [router]);
 
   const handleInputChange = (
     event: ChangeEvent<HTMLInputElement>
@@ -98,19 +154,19 @@ export default function CheckoutPage() {
     const { name, value } = event.target;
     const field = name as CustomerField;
 
-    setFormValues((previous) => {
-      const updatedValues = {
-        ...previous,
-        [field]: value,
-      };
+    const updatedValues = {
+      ...formValues,
+      [field]: value,
+    };
 
+    setFormValues(updatedValues);
+
+    if (checkoutDetailsKey) {
       sessionStorage.setItem(
-        CHECKOUT_DETAILS_KEY,
+        checkoutDetailsKey,
         JSON.stringify(updatedValues)
       );
-
-      return updatedValues;
-    });
+    }
   };
 
   const subtotal = cartItems.reduce((total, item) => {
@@ -126,12 +182,12 @@ export default function CheckoutPage() {
   ) => {
     event.preventDefault();
 
-    if (cartItems.length === 0 || isSubmitting) return;
-
-    const token = sessionStorage.getItem(SESSION_KEY);
-
-    if (!token) {
-      router.push("/login");
+    if (
+      cartItems.length === 0 ||
+      isSubmitting ||
+      !checkoutUserId ||
+      !checkoutDetailsKey
+    ) {
       return;
     }
 
@@ -141,18 +197,45 @@ export default function CheckoutPage() {
 
     const customerDetails = { ...formValues };
 
-    // Keep the details safe if stock validation fails.
+    // Preserve details if stock validation fails.
     sessionStorage.setItem(
-      CHECKOUT_DETAILS_KEY,
+      checkoutDetailsKey,
       JSON.stringify(customerDetails)
     );
 
     try {
+      // Verify that the same account is still signed in.
+      const authResponse = await fetch("/api/auth/me", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+
+      if (authResponse.status === 401) {
+        router.replace("/login?redirect=/checkout");
+        return;
+      }
+
+      if (!authResponse.ok) {
+        throw new Error("Unable to verify your login session.");
+      }
+
+      const authData = await authResponse.json();
+
+      if (
+        !authData.success ||
+        authData.user?.id !== checkoutUserId
+      ) {
+        router.replace("/login?redirect=/checkout");
+        return;
+      }
+
+      // The browser sends the HttpOnly cookie automatically.
       const response = await fetch("/api/orders", {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           customer: customerDetails,
@@ -163,9 +246,7 @@ export default function CheckoutPage() {
       const data = await response.json();
 
       if (response.status === 401) {
-        sessionStorage.removeItem(SESSION_KEY);
-        window.dispatchEvent(new Event("nike-session-updated"));
-        router.replace("/login");
+        router.replace("/login?redirect=/checkout");
         return;
       }
 
@@ -188,7 +269,7 @@ export default function CheckoutPage() {
       setOrderPlaced(true);
 
       // Clear saved details only after a successful order.
-      sessionStorage.removeItem(CHECKOUT_DETAILS_KEY);
+      sessionStorage.removeItem(checkoutDetailsKey);
 
       clearCart();
     } catch (err) {
@@ -201,6 +282,47 @@ export default function CheckoutPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (checkingSession) {
+    return (
+      <>
+        <Navbar />
+
+        <main className="flex min-h-screen items-center justify-center bg-white">
+          <p className="text-sm font-medium text-gray-600">
+            Checking your login session...
+          </p>
+        </main>
+      </>
+    );
+  }
+
+  if (!checkoutUserId) {
+    return (
+      <>
+        <Navbar />
+
+        <main className="flex min-h-screen items-center justify-center bg-white px-6">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-black">
+              Unable to Verify Your Session
+            </h1>
+
+            <p className="mt-3 text-sm text-gray-600">
+              {error || "Please sign in before proceeding to checkout."}
+            </p>
+
+            <Link
+              href="/login?redirect=/checkout"
+              className="mt-6 inline-flex rounded-full bg-black px-8 py-3 font-semibold text-white transition hover:bg-gray-800"
+            >
+              Sign In
+            </Link>
+          </div>
+        </main>
+      </>
+    );
+  }
 
   if (orderPlaced && customer) {
     return (

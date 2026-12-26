@@ -1,13 +1,15 @@
-
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
-
-const SESSION_KEY = "nike-tab-session";
 
 interface OrderItem {
   name: string;
@@ -29,6 +31,9 @@ interface OrderData {
   paymentStatus: string;
 }
 
+const SESSION_EVENT = "nike-session-updated";
+const SESSION_BROADCAST_KEY = "nike-session-broadcast";
+
 export default function OrdersPage() {
   const router = useRouter();
 
@@ -36,57 +41,149 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let active = true;
+  const mountedRef = useRef(false);
+  const requestVersion = useRef(0);
 
-    async function loadOrders() {
-      const token = sessionStorage.getItem(SESSION_KEY);
+  const loadOrders = useCallback(async () => {
+    if (!mountedRef.current) return;
 
-      if (!token) {
+    const currentRequest = ++requestVersion.current;
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch("/api/orders/my-orders", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+
+      const data = await response.json();
+
+      if (
+        !mountedRef.current ||
+        currentRequest !== requestVersion.current
+      ) {
+        return;
+      }
+
+      if (response.status === 401) {
+        setOrders([]);
         router.replace("/login");
         return;
       }
 
-      try {
-        const response = await fetch("/api/orders/my-orders", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          cache: "no-store",
-        });
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Unable to fetch orders."
+        );
+      }
 
-        const data = await response.json();
-
-        if (!response.ok || !data.success) {
-          if (response.status === 401) {
-            sessionStorage.removeItem(SESSION_KEY);
-            router.replace("/login");
-            return;
-          }
-
-          throw new Error(data.message || "Unable to fetch orders.");
-        }
-
-        if (active) {
-          setOrders(data.orders || []);
-          setLoading(false);
-        }
-      } catch (error) {
+      setOrders(
+        Array.isArray(data.orders) ? data.orders : []
+      );
+    } catch (error) {
+      if (
+        mountedRef.current &&
+        currentRequest === requestVersion.current
+      ) {
         console.error("Orders loading error:", error);
 
-        if (active) {
-          setError("Unable to load your orders. Please try again.");
-          setLoading(false);
-        }
+        setError(
+          "Unable to load your orders. Please try again."
+        );
+      }
+    } finally {
+      if (
+        mountedRef.current &&
+        currentRequest === requestVersion.current
+      ) {
+        setLoading(false);
+      }
+    }
+  }, [router]);
+
+  // Load orders and synchronize when the session changes.
+  useEffect(() => {
+    mountedRef.current = true;
+
+    const handleSessionChange = () => {
+      void loadOrders();
+    };
+
+    const handleStorageChange = (event: StorageEvent) => {
+      if (event.key === SESSION_BROADCAST_KEY) {
+        void loadOrders();
+      }
+    };
+
+    let channel: BroadcastChannel | null = null;
+
+    if ("BroadcastChannel" in window) {
+      try {
+        channel = new BroadcastChannel(SESSION_EVENT);
+
+        channel.addEventListener(
+          "message",
+          handleSessionChange
+        );
+      } catch {
+        channel = null;
       }
     }
 
-    loadOrders();
+    window.addEventListener(
+      SESSION_EVENT,
+      handleSessionChange
+    );
+
+    window.addEventListener(
+      "storage",
+      handleStorageChange
+    );
+
+    window.addEventListener(
+      "focus",
+      handleSessionChange
+    );
+
+    // Defer the initial request to avoid synchronous state
+    // updates inside the effect.
+    void Promise.resolve().then(() => {
+      if (mountedRef.current) {
+        void loadOrders();
+      }
+    });
 
     return () => {
-      active = false;
+      mountedRef.current = false;
+
+      // Ignore pending requests after cleanup.
+      requestVersion.current += 1;
+
+      window.removeEventListener(
+        SESSION_EVENT,
+        handleSessionChange
+      );
+
+      window.removeEventListener(
+        "storage",
+        handleStorageChange
+      );
+
+      window.removeEventListener(
+        "focus",
+        handleSessionChange
+      );
+
+      channel?.removeEventListener(
+        "message",
+        handleSessionChange
+      );
+
+      channel?.close();
     };
-  }, [router]);
+  }, [loadOrders]);
 
   const formatPrice = (price: number) =>
     `₹${price.toLocaleString("en-IN")}`;
@@ -106,7 +203,6 @@ export default function OrdersPage() {
 
       <main className="min-h-screen bg-white px-5 py-12 text-black sm:px-10 lg:px-20">
         <div className="mx-auto max-w-6xl">
-
           <div className="mb-10">
             <p className="mb-2 text-sm text-gray-500">
               Your Account / My Orders
@@ -130,8 +226,9 @@ export default function OrdersPage() {
               <p className="text-red-600">{error}</p>
 
               <button
-                onClick={() => window.location.reload()}
-                className="mt-5 rounded-full bg-black px-7 py-3 text-sm font-semibold text-white"
+                type="button"
+                onClick={() => void loadOrders()}
+                className="mt-5 rounded-full bg-black px-7 py-3 text-sm font-semibold text-white transition hover:bg-gray-800"
               >
                 Try Again
               </button>
@@ -156,7 +253,6 @@ export default function OrdersPage() {
             </div>
           ) : (
             <div className="space-y-6">
-
               <p className="text-sm text-gray-600">
                 You have {orders.length} order
                 {orders.length !== 1 ? "s" : ""}.
@@ -168,7 +264,6 @@ export default function OrdersPage() {
                   className="overflow-hidden rounded-xl border border-gray-200"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-4 bg-gray-50 px-5 py-4 sm:px-7">
-
                     <div>
                       <p className="text-xs text-gray-500">
                         ORDER ID
@@ -198,11 +293,9 @@ export default function OrdersPage() {
                         {order.status}
                       </p>
                     </div>
-
                   </div>
 
                   <div className="space-y-5 p-5 sm:p-7">
-
                     {order.items.map((item, index) => (
                       <div
                         key={`${order._id}-${index}`}
@@ -240,7 +333,6 @@ export default function OrdersPage() {
                     ))}
 
                     <div className="border-t border-gray-200 pt-5">
-
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-500">
                           Subtotal
@@ -278,12 +370,10 @@ export default function OrdersPage() {
                           {order.paymentStatus}
                         </span>
                       </div>
-
                     </div>
                   </div>
                 </div>
               ))}
-
             </div>
           )}
 
@@ -295,7 +385,6 @@ export default function OrdersPage() {
               Back to My Account
             </Link>
           </div>
-
         </div>
       </main>
     </>

@@ -58,37 +58,37 @@ export default async function ProductDetails({
   );
 
   return (
-    <main className="min-h-screen bg-white text-black">
+    <main className="w-full bg-white text-black">
       <Navbar />
 
-      <section className="px-6 py-16 md:px-16">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl bg-gray-100">
+      <section className="px-4 py-8 sm:px-6 sm:py-10 md:px-8 md:py-10 lg:px-16 lg:py-12">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 sm:gap-10 md:grid-cols-2 md:gap-8 lg:gap-12">
+          <div className="mx-auto w-full max-w-xl overflow-hidden rounded-2xl bg-gray-100">
             <Image
               src={product.image}
               alt={product.name}
               width={700}
               height={700}
-              className="h-full w-full object-cover"
+              className="aspect-square h-auto w-full object-cover"
               priority
             />
           </div>
 
-          <div>
+          <div className="mx-auto w-full max-w-xl md:max-w-none">
             <p className="text-sm font-semibold uppercase tracking-widest text-gray-500">
               {product.category}
             </p>
 
-            <h1 className="mt-4 text-4xl font-black uppercase md:text-5xl">
+            <h1 className="mt-3 text-3xl font-black uppercase sm:text-4xl lg:mt-4 lg:text-5xl">
               {product.name}
             </h1>
 
-            <p className="mt-5 text-2xl font-bold">
+            <p className="mt-4 text-xl font-bold sm:text-2xl">
               {formattedPrice}
             </p>
 
             {/* Stock Availability */}
-            <div className="mt-4">
+            <div className="mt-3">
               {stock === 0 ? (
                 <p className="text-sm font-semibold text-red-600">
                   Out of Stock
@@ -104,18 +104,18 @@ export default async function ProductDetails({
               )}
             </div>
 
-            <p className="mt-6 leading-7 text-gray-600">
+            <p className="mt-5 text-sm leading-7 text-gray-600 sm:text-base">
               {product.description ||
                 "Designed for comfort, performance, and everyday style."}
             </p>
 
-            <div className="mt-8">
+            <div className="mt-7">
               <AddToBagButton product={serializableProduct} />
             </div>
 
             <Link
               href="/products"
-              className="mt-8 inline-block text-sm font-semibold underline underline-offset-4 transition hover:text-gray-500"
+              className="mt-7 inline-block text-sm font-semibold underline underline-offset-4 transition hover:text-gray-500"
             >
               ← Back to Products
             </Link>

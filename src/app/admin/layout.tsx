@@ -2,11 +2,10 @@
 "use client";
 
 import Link from "next/link";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AdminNavigation from "@/components/AdminNavigation";
 
-const SESSION_KEY = "nike-tab-session";
 const SESSION_EVENT = "nike-session-updated";
 
 interface AdminUser {
@@ -28,65 +27,114 @@ export default function AdminLayout({
   const [error, setError] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  useEffect(() => {
-    let active = true;
+  const verifyAdmin = useCallback(async () => {
+    try {
+      const response = await fetch("/api/auth/me", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
 
-    const verifyAdmin = async () => {
-      const token = sessionStorage.getItem(SESSION_KEY);
+      const data = await response.json();
 
-      if (!token) {
+      if (!response.ok || !data.user) {
+        setUser(null);
         router.replace("/login");
         return;
       }
 
+      if (data.user.role !== "admin") {
+        setUser(null);
+        router.replace("/");
+        return;
+      }
+
+      setUser(data.user);
+      setError("");
+    } catch (err) {
+      console.error("Admin authentication error:", err);
+      setError("Unable to verify admin access. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    let active = true;
+    let requestVersion = 0;
+
+    const checkAdmin = async () => {
+      const currentVersion = ++requestVersion;
+
       try {
         const response = await fetch("/api/auth/me", {
           method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          credentials: "same-origin",
           cache: "no-store",
         });
 
         const data = await response.json();
 
-        if (!active) return;
+        if (!active || currentVersion !== requestVersion) return;
 
         if (!response.ok || !data.user) {
-          sessionStorage.removeItem(SESSION_KEY);
-          window.dispatchEvent(new Event(SESSION_EVENT));
+          setUser(null);
           router.replace("/login");
           return;
         }
 
         if (data.user.role !== "admin") {
+          setUser(null);
           router.replace("/");
           return;
         }
 
         setUser(data.user);
         setError("");
-        setLoading(false);
       } catch (err) {
-        if (!active) return;
+        if (!active || currentVersion !== requestVersion) return;
 
         console.error("Admin authentication error:", err);
         setError("Unable to verify admin access. Please try again.");
-        setLoading(false);
+      } finally {
+        if (active && currentVersion === requestVersion) {
+          setLoading(false);
+        }
       }
     };
 
     const handleSessionChange = () => {
-      void verifyAdmin();
+      void checkAdmin();
     };
 
-    void verifyAdmin();
+    const handleFocus = () => {
+      void checkAdmin();
+    };
+
+    const channel =
+      typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel("nike-session")
+        : null;
+
+    if (channel) {
+      channel.onmessage = handleSessionChange;
+    }
 
     window.addEventListener(SESSION_EVENT, handleSessionChange);
+    window.addEventListener("storage", handleSessionChange);
+    window.addEventListener("focus", handleFocus);
+
+    void checkAdmin();
 
     return () => {
       active = false;
+      requestVersion++;
+
+      channel?.close();
+
       window.removeEventListener(SESSION_EVENT, handleSessionChange);
+      window.removeEventListener("storage", handleSessionChange);
+      window.removeEventListener("focus", handleFocus);
     };
   }, [router]);
 
@@ -108,7 +156,11 @@ export default function AdminLayout({
         </p>
 
         <button
-          onClick={() => window.location.reload()}
+          onClick={() => {
+            setLoading(true);
+            setError("");
+            void verifyAdmin();
+          }}
           className="rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white"
         >
           Try Again
@@ -123,7 +175,10 @@ export default function AdminLayout({
     <div className="flex min-h-screen bg-gray-100">
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col bg-black px-5 py-8 text-white md:flex">
-        <Link href="/admin" className="text-2xl font-black italic">
+        <Link
+          href="/admin"
+          className="text-2xl font-black italic text-white"
+        >
           NIKE
         </Link>
 
@@ -169,7 +224,7 @@ export default function AdminLayout({
           <Link
             href="/admin"
             onClick={() => setMobileMenuOpen(false)}
-            className="text-2xl font-black italic"
+            className="text-2xl font-black italic text-white"
           >
             NIKE
           </Link>
@@ -221,7 +276,10 @@ export default function AdminLayout({
             ☰
           </button>
 
-          <Link href="/admin" className="text-xl font-black italic">
+          <Link
+            href="/admin"
+            className="text-xl font-black italic text-black"
+          >
             NIKE
           </Link>
 

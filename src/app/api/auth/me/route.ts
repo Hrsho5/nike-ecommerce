@@ -1,17 +1,19 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import {
+  clearSessionCookie,
   getSessionToken,
   getSessionUser,
 } from "@/lib/sessionAuth";
 
 export async function GET(request: NextRequest) {
   try {
+    // Read the shared HttpOnly cookie.
     const token = getSessionToken(request);
     const user = await getSessionUser(token);
 
     if (!user) {
-      return NextResponse.json(
+      const response = NextResponse.json(
         {
           success: false,
           message: "Please log in first.",
@@ -23,6 +25,11 @@ export async function GET(request: NextRequest) {
           },
         }
       );
+
+      // Remove an invalid or expired cookie.
+      clearSessionCookie(response);
+
+      return response;
     }
 
     return NextResponse.json(

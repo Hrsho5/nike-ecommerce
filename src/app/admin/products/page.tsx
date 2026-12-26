@@ -1,11 +1,8 @@
-
 "use client";
 
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-
-const SESSION_KEY = "nike-tab-session";
 
 const inputClass =
   "w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-950 placeholder:text-gray-500 outline-none transition focus:border-black focus:ring-1 focus:ring-black";
@@ -58,12 +55,9 @@ export default function AdminProductsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const getToken = () => sessionStorage.getItem(SESSION_KEY);
-
   const handleUnauthorized = useCallback(
     (status: number) => {
       if (status === 401) {
-        sessionStorage.removeItem(SESSION_KEY);
         window.dispatchEvent(new Event("nike-session-updated"));
         router.replace("/login");
         return true;
@@ -80,20 +74,12 @@ export default function AdminProductsPage() {
   );
 
   const fetchProducts = useCallback(async () => {
-    const token = getToken();
-
-    if (!token) {
-      router.replace("/login");
-      return;
-    }
-
     try {
       setError("");
 
       const response = await fetch("/api/admin/products", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        method: "GET",
+        credentials: "same-origin",
         cache: "no-store",
       });
 
@@ -111,27 +97,17 @@ export default function AdminProductsPage() {
         err instanceof Error ? err.message : "Unable to load products."
       );
     }
-  }, [router, handleUnauthorized]);
+  }, [handleUnauthorized]);
 
   useEffect(() => {
     let active = true;
 
-    const loadProducts = async () => {
-      const token = sessionStorage.getItem(SESSION_KEY);
-
-      if (!token) {
-        router.replace("/login");
-        return;
-      }
-
-      try {
-        const response = await fetch("/api/admin/products", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          cache: "no-store",
-        });
-
+    fetch("/api/admin/products", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+    })
+      .then(async (response) => {
         const data = await response.json();
 
         if (!active) return;
@@ -143,25 +119,24 @@ export default function AdminProductsPage() {
         }
 
         setProducts(data.products || []);
-      } catch (err) {
+      })
+      .catch((err: unknown) => {
         if (!active) return;
 
         setError(
           err instanceof Error ? err.message : "Unable to load products."
         );
-      } finally {
+      })
+      .finally(() => {
         if (active) {
           setLoading(false);
         }
-      }
-    };
-
-    void loadProducts();
+      });
 
     return () => {
       active = false;
     };
-  }, [router, handleUnauthorized]);
+  }, [handleUnauthorized]);
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -211,13 +186,6 @@ export default function AdminProductsPage() {
     setError("");
     setSuccess("");
 
-    const token = getToken();
-
-    if (!token) {
-      router.replace("/login");
-      return;
-    }
-
     if (Number(form.id) <= 0 || !Number.isInteger(Number(form.id))) {
       setError("Please enter a valid positive product ID.");
       return;
@@ -244,9 +212,9 @@ export default function AdminProductsPage() {
 
       const response = await fetch("/api/admin/products", {
         method: isEditing ? "PUT" : "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           ...form,
@@ -294,13 +262,6 @@ export default function AdminProductsPage() {
 
     if (!confirmed) return;
 
-    const token = getToken();
-
-    if (!token) {
-      router.replace("/login");
-      return;
-    }
-
     try {
       setError("");
       setSuccess("");
@@ -308,9 +269,9 @@ export default function AdminProductsPage() {
 
       const response = await fetch("/api/admin/products", {
         method: "DELETE",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           id: product.id,

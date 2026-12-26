@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import ProductCard from "@/components/ProductCard";
@@ -18,7 +18,7 @@ interface Product {
   stock: number;
 }
 
-export default function ProductsPage() {
+function ProductsContent() {
   const searchParams = useSearchParams();
   const urlCategory = searchParams.get("category");
 
@@ -70,7 +70,7 @@ export default function ProductsPage() {
       }
     }
 
-    fetchProducts();
+    void fetchProducts();
 
     return () => controller.abort();
   }, []);
@@ -182,5 +182,24 @@ export default function ProductsPage() {
         )}
       </section>
     </main>
+  );
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense
+      fallback={
+        <>
+          <Navbar />
+          <main className="flex min-h-screen items-center justify-center bg-white">
+            <p className="text-sm font-medium text-gray-600">
+              Loading products...
+            </p>
+          </main>
+        </>
+      }
+    >
+      <ProductsContent />
+    </Suspense>
   );
 }

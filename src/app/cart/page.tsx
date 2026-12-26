@@ -116,13 +116,10 @@ export default function CartPage() {
       }
     }
 
-    // Initial stock fetch.
     fetchProductStock();
 
-    // Refresh when the customer returns to the browser window.
     window.addEventListener("focus", handleWindowFocus);
 
-    // Refresh when the customer switches back to this tab.
     document.addEventListener(
       "visibilitychange",
       handleVisibilityChange
@@ -162,33 +159,30 @@ export default function CartPage() {
       );
     });
 
+  // Verify the shared cookie session before continuing to checkout.
   const handleCheckout = async () => {
     if (!stockLoaded || hasStockIssue) {
       return;
     }
 
-    const token = sessionStorage.getItem("nike-tab-session");
-
-    if (!token) {
-      router.push("/login?redirect=/checkout");
-      return;
-    }
-
     try {
       const response = await fetch("/api/auth/me", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        credentials: "same-origin",
         cache: "no-store",
       });
 
       if (response.ok) {
         router.push("/checkout");
-      } else {
-        sessionStorage.removeItem("nike-tab-session");
-        window.dispatchEvent(new Event("nike-session-updated"));
-        router.push("/login?redirect=/checkout");
+        return;
       }
+
+      if (response.status === 401) {
+        router.push("/login?redirect=/checkout");
+        return;
+      }
+
+      console.error("Unable to verify your login session.");
+      router.push("/login?redirect=/checkout");
     } catch (error) {
       console.error("Checkout authentication failed:", error);
       router.push("/login?redirect=/checkout");
@@ -199,8 +193,8 @@ export default function CartPage() {
     <main className="min-h-screen bg-white text-black">
       <Navbar />
 
-      <section className="px-6 py-16 md:px-16">
-        <h1 className="text-4xl font-black uppercase">
+      <section className="px-4 py-10 sm:px-6 sm:py-12 md:px-10 md:py-14 lg:px-16 lg:py-16">
+        <h1 className="text-3xl font-black uppercase sm:text-4xl">
           Shopping Bag
         </h1>
 
@@ -219,20 +213,25 @@ export default function CartPage() {
         )}
 
         {cartItems.length === 0 ? (
-          <div className="mt-12">
-            <p className="text-gray-500">
-              Your bag is currently empty.
+          <div className="flex min-h-75 flex-col items-center justify-center px-4 py-12 text-center sm:min-h-85 md:min-h-95">
+            <h2 className="text-xl font-semibold sm:text-2xl">
+              Your bag is empty
+            </h2>
+
+            <p className="mt-3 max-w-md text-sm leading-6 text-gray-500 sm:text-base">
+              Looks like you haven&apos;t added anything to your bag yet.
+              Explore our collection and find something you love.
             </p>
 
             <Link
               href="/products"
-              className="mt-6 inline-block rounded-full bg-black px-8 py-4 font-semibold text-white"
+              className="mt-7 inline-flex w-full max-w-xs items-center justify-center rounded-full bg-black px-8 py-4 text-sm font-semibold text-white transition hover:bg-gray-800 sm:w-auto"
             >
               Explore Products
             </Link>
           </div>
         ) : (
-          <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-8 lg:mt-12 lg:grid-cols-3 lg:gap-12">
             <div className="space-y-8 lg:col-span-2">
               {cartItems.map((item) => {
                 const price = Number(
@@ -284,11 +283,11 @@ export default function CartPage() {
                               </p>
                             ) : availableStock <= 5 ? (
                               <p className="text-sm font-semibold text-amber-600">
-                                Only {availableStock} available
+                                Low Stock - Only {availableStock} available
                               </p>
                             ) : (
                               <p className="text-sm font-semibold text-green-700">
-                                {availableStock} available in stock
+                                In Stock
                               </p>
                             )}
                           </div>
@@ -354,9 +353,28 @@ export default function CartPage() {
                           onClick={() =>
                             removeFromCart(item.id, item.size)
                           }
-                          className="text-sm text-red-600 underline"
+                          aria-label={`Remove ${item.name} from bag`}
+                          title="Remove item"
+                          className="inline-flex items-center justify-center text-red-600 transition hover:text-red-800"
                         >
-                          Remove
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="19"
+                            height="19"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M3 6h18" />
+                            <path d="M8 6V4h8v2" />
+                            <path d="m19 6-1 14H6L5 6" />
+                            <path d="M10 11v5" />
+                            <path d="M14 11v5" />
+                          </svg>
                         </button>
                       </div>
                     </div>
@@ -369,7 +387,7 @@ export default function CartPage() {
               })}
             </div>
 
-            <div className="h-fit rounded-xl bg-gray-50 p-6">
+            <div className="h-fit rounded-xl bg-gray-50 p-5 sm:p-6">
               <h2 className="text-xl font-bold">
                 Order Summary
               </h2>

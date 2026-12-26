@@ -1,31 +1,35 @@
 
 import Link from "next/link";
+import Image from "next/image";
 
 export default function Hero() {
   return (
-    <section
-      className="relative flex min-h-162.5 items-center bg-cover bg-center px-6 md:px-16"
-      style={{
-        backgroundImage:
-          "url('https://images.unsplash.com/photo-1538805060514-97d9cc17730c?auto=format&fit=crop&w=2000&q=85')",
-      }}
-    >
-      {/* Dark Overlay */}
-      <div className="absolute inset-0 bg-black/40"></div>
+    <section className="w-full bg-white text-black">
+      {/* Hero Image */}
+      <div className="relative h-64 w-full overflow-hidden sm:h-80 md:h-105 lg:h-120 xl:h-135">
+        <Image
+          src="/nike-hero-image-2.png"
+          alt="Nike performance collection"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center"
+        />
+      </div>
 
       {/* Hero Content */}
-      <div className="relative z-10 max-w-2xl text-white">
-        <p className="mb-4 text-sm font-semibold uppercase tracking-[0.3em]">
+      <div className="flex flex-col items-center px-5 py-10 text-center sm:px-10 sm:py-12 md:px-16 md:py-14 lg:py-16">
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gray-600 sm:text-sm sm:tracking-[0.3em]">
           Nike Performance Collection
         </p>
 
-        <h1 className="text-5xl font-black uppercase leading-tight md:text-7xl">
+        <h1 className="mt-4 text-4xl font-black uppercase leading-tight sm:text-5xl md:text-6xl lg:text-7xl">
           Unleash
           <br />
           Your Potential.
         </h1>
 
-        <p className="mt-6 max-w-lg text-base text-gray-200 md:text-lg">
+        <p className="mt-5 max-w-xl text-sm leading-7 text-black sm:text-base md:text-lg">
           Push beyond your limits. Discover performance
           footwear and sportswear designed to keep you
           moving forward.
@@ -33,7 +37,7 @@ export default function Hero() {
 
         <Link
           href="/products"
-          className="mt-8 inline-block rounded-full bg-white px-8 py-4 font-bold text-black transition hover:bg-gray-200"
+          className="mt-7 inline-flex items-center justify-center rounded-full bg-black px-8 py-4 text-sm font-bold text-white transition hover:bg-gray-800 sm:mt-8 sm:text-base"
         >
           Shop Now →
         </Link>

@@ -1,14 +1,13 @@
 
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
+import { notifySessionChange } from "@/context/CartContext";
 
-const SESSION_KEY = "nike-tab-session";
-
-export default function SignupPage() {
+function SignupContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -49,6 +48,7 @@ export default function SignupPage() {
 
       const response = await fetch("/api/auth/signup", {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
         },
@@ -66,19 +66,14 @@ export default function SignupPage() {
         return;
       }
 
-      if (!data.sessionToken) {
+      if (!data.success || !data.user?.id) {
         setError(
-          "Account created, but a session could not be created."
+          "Account created, but the session could not be verified."
         );
         return;
       }
 
-      // Save the new account's session in this tab only.
-      sessionStorage.setItem(SESSION_KEY, data.sessionToken);
-
-      window.dispatchEvent(
-        new Event("nike-session-updated")
-      );
+      notifySessionChange();
 
       setSuccess(true);
     } catch (err) {
@@ -89,28 +84,31 @@ export default function SignupPage() {
     }
   };
 
+  const inputStyle =
+    "w-full min-w-0 rounded-lg border border-gray-300 bg-white px-4 py-3.5 text-base text-black outline-none transition placeholder:text-gray-400 focus:border-black sm:py-4";
+
   return (
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-white px-5 py-12 text-black">
+      <main className="min-h-screen bg-white px-4 py-10 text-black sm:px-6 sm:py-12 md:py-14">
         <div className="mx-auto w-full max-w-md">
-          <div className="mb-8 text-center">
-            <h1 className="text-4xl font-black italic tracking-tight">
+          <div className="mb-8 text-center sm:mb-10">
+            <h1 className="text-4xl font-black italic tracking-tight text-black">
               NIKE
             </h1>
 
-            <h2 className="mt-6 text-2xl font-semibold">
+            <h2 className="mt-5 text-2xl font-semibold sm:mt-6 sm:text-3xl">
               Create your account
             </h2>
 
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 text-sm text-gray-500 sm:text-base">
               Join us and get ready for your next move.
             </p>
           </div>
 
           {success ? (
-            <div className="rounded-xl border border-green-200 bg-green-50 p-6 text-center">
+            <div className="rounded-xl border border-green-200 bg-green-50 p-5 text-center sm:p-6">
               <h3 className="text-xl font-semibold text-green-800">
                 Account created successfully!
               </h3>
@@ -124,7 +122,7 @@ export default function SignupPage() {
                   router.replace(redirectPath);
                   router.refresh();
                 }}
-                className="mt-6 inline-block rounded-full bg-black px-8 py-3 text-sm font-semibold text-white transition hover:bg-gray-800"
+                className="mt-6 inline-block w-full rounded-full bg-black px-8 py-3.5 text-sm font-semibold text-white transition hover:bg-gray-800 sm:w-auto"
               >
                 {redirectPath === "/checkout"
                   ? "Continue to Checkout"
@@ -132,7 +130,7 @@ export default function SignupPage() {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSignup} className="space-y-5">
+            <form onSubmit={handleSignup} className="space-y-5 sm:space-y-6">
               <div>
                 <label className="mb-2 block text-sm font-medium">
                   Full Name
@@ -146,7 +144,7 @@ export default function SignupPage() {
                   required
                   minLength={2}
                   autoComplete="name"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-black"
+                  className={inputStyle}
                 />
               </div>
 
@@ -162,7 +160,7 @@ export default function SignupPage() {
                   placeholder="Enter your email address"
                   required
                   autoComplete="email"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-black"
+                  className={inputStyle}
                 />
               </div>
 
@@ -179,7 +177,7 @@ export default function SignupPage() {
                   required
                   minLength={8}
                   autoComplete="new-password"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-black"
+                  className={inputStyle}
                 />
               </div>
 
@@ -198,7 +196,7 @@ export default function SignupPage() {
                   required
                   minLength={8}
                   autoComplete="new-password"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-black"
+                  className={inputStyle}
                 />
               </div>
 
@@ -247,5 +245,24 @@ export default function SignupPage() {
         </div>
       </main>
     </>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense
+      fallback={
+        <>
+          <Navbar />
+          <main className="flex min-h-screen items-center justify-center bg-white">
+            <p className="text-sm font-medium text-gray-600">
+              Loading signup page...
+            </p>
+          </main>
+        </>
+      }
+    >
+      <SignupContent />
+    </Suspense>
   );
 }

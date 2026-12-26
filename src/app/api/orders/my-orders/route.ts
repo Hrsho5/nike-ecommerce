@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Order from "@/models/Order";
@@ -7,9 +6,13 @@ import {
   getSessionUser,
 } from "@/lib/sessionAuth";
 
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+};
+
 export async function GET(request: NextRequest) {
   try {
-    // Verify the current tab's session.
+    // Verify the current session.
     const token = getSessionToken(request);
     const user = await getSessionUser(token);
 
@@ -21,7 +24,7 @@ export async function GET(request: NextRequest) {
         },
         {
           status: 401,
-          headers: { "Cache-Control": "no-store" },
+          headers: NO_STORE_HEADERS,
         }
       );
     }
@@ -42,7 +45,7 @@ export async function GET(request: NextRequest) {
         orders: JSON.parse(JSON.stringify(orders)),
       },
       {
-        headers: { "Cache-Control": "no-store" },
+        headers: NO_STORE_HEADERS,
       }
     );
   } catch (error) {
@@ -53,7 +56,10 @@ export async function GET(request: NextRequest) {
         success: false,
         message: "Unable to fetch your orders.",
       },
-      { status: 500 }
+      {
+        status: 500,
+        headers: NO_STORE_HEADERS,
+      }
     );
   }
 }

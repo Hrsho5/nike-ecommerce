@@ -1,18 +1,39 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
-import { createSession } from "@/lib/sessionAuth";
+import {
+  createSession,
+  getSessionToken,
+  revokeSession,
+  setSessionCookie,
+} from "@/lib/sessionAuth";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    // Validate the request origin.
+    const origin = request.headers.get("origin");
 
+    if (!origin || origin !== request.nextUrl.origin) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid request origin.",
+        },
+        { status: 403 }
+      );
+    }
+
+    const body = await request.json();
     const { name, email, password } = body;
 
     if (!name || !email || !password) {
       return NextResponse.json(
-        { success: false, message: "All fields are required." },
+        {
+          success: false,
+          message: "All fields are required.",
+        },
         { status: 400 }
       );
     }
@@ -23,7 +44,10 @@ export async function POST(request: NextRequest) {
       typeof password !== "string"
     ) {
       return NextResponse.json(
-        { success: false, message: "Invalid input." },
+        {
+          success: false,
+          message: "Invalid input.",
+        },
         { status: 400 }
       );
     }
@@ -33,21 +57,30 @@ export async function POST(request: NextRequest) {
 
     if (trimmedName.length < 2) {
       return NextResponse.json(
-        { success: false, message: "Name must contain at least 2 characters." },
+        {
+          success: false,
+          message: "Name must contain at least 2 characters.",
+        },
         { status: 400 }
       );
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       return NextResponse.json(
-        { success: false, message: "Please enter a valid email address." },
+        {
+          success: false,
+          message: "Please enter a valid email address.",
+        },
         { status: 400 }
       );
     }
 
-    if (password.length < 8) {
+    if (password.length < 8 || password.length > 128) {
       return NextResponse.json(
-        { success: false, message: "Password must contain at least 8 characters." },
+        {
+          success: false,
+          message: "Password must contain 8 to 128 characters.",
+        },
         { status: 400 }
       );
     }
@@ -77,15 +110,20 @@ export async function POST(request: NextRequest) {
       role: "customer",
     });
 
-    // Create an independent session for this browser tab.
+    // Create a secure server-side session.
     const session = await createSession(user._id.toString());
 
-    return NextResponse.json(
+    // Revoke the previously active browser session.
+    const previousToken = getSessionToken(request);
+
+    if (previousToken) {
+      await revokeSession(previousToken);
+    }
+
+    const response = NextResponse.json(
       {
         success: true,
         message: "Account created successfully.",
-        sessionToken: session.token,
-        expiresAt: session.expiresAt,
         user: {
           id: user._id.toString(),
           name: user.name,
@@ -99,6 +137,13 @@ export async function POST(request: NextRequest) {
           "Cache-Control": "no-store",
         },
       }
+    );
+
+    // Store the new session in an HttpOnly cookie.
+    return setSessionCookie(
+      response,
+      session.token,
+      session.expiresAt
     );
   } catch (error: unknown) {
     if (

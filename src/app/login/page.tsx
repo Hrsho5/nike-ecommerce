@@ -1,14 +1,13 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
+import { notifySessionChange } from "@/context/CartContext";
 
-const SESSION_KEY = "nike-tab-session";
-
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -24,23 +23,14 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [checkingSession, setCheckingSession] = useState(true);
 
-  // Check whether this tab already has a valid session.
   useEffect(() => {
     let active = true;
 
     async function checkExistingSession() {
-      const token = sessionStorage.getItem(SESSION_KEY);
-
-      if (!token) {
-        if (active) setCheckingSession(false);
-        return;
-      }
-
       try {
         const response = await fetch("/api/auth/me", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          method: "GET",
+          credentials: "same-origin",
           cache: "no-store",
         });
 
@@ -48,12 +38,10 @@ export default function LoginPage() {
 
         if (!active) return;
 
-        if (response.ok && data.success) {
+        if (response.ok && data.success && data.user?.id) {
           router.replace(redirectPath);
           return;
         }
-
-        sessionStorage.removeItem(SESSION_KEY);
       } catch {
         // Allow the login form to appear if session checking fails.
       }
@@ -74,16 +62,21 @@ export default function LoginPage() {
     e: React.FormEvent<HTMLFormElement>
   ) {
     e.preventDefault();
+
     setError("");
     setLoading(true);
 
     try {
       const response = await fetch("/api/auth/login", {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email,
+          password,
+        }),
       });
 
       const data = await response.json();
@@ -95,21 +88,15 @@ export default function LoginPage() {
         return;
       }
 
-      if (!data.sessionToken) {
+      if (!data.success || !data.user?.id) {
         setError(
-          "Login succeeded, but a session could not be created."
+          "Login succeeded, but the account session could not be verified."
         );
         return;
       }
 
-      // Save this account's session only in the current tab.
-      sessionStorage.setItem(SESSION_KEY, data.sessionToken);
+      notifySessionChange();
 
-      window.dispatchEvent(
-        new Event("nike-session-updated")
-      );
-
-      // Return the user to the requested destination.
       router.replace(redirectPath);
       router.refresh();
     } catch {
@@ -120,7 +107,7 @@ export default function LoginPage() {
   }
 
   const inputStyle =
-    "w-full rounded-md border border-gray-300 bg-white px-4 py-3 text-black opacity-100 placeholder:text-gray-400 outline-none autofill:bg-white autofill:text-black focus:border-black";
+    "w-full min-w-0 rounded-md border border-gray-300 bg-white px-4 py-3.5 sm:py-4 text-base text-black opacity-100 placeholder:text-gray-400 outline-none autofill:bg-white autofill:text-black focus:border-black";
 
   if (checkingSession) {
     return (
@@ -140,23 +127,26 @@ export default function LoginPage() {
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-white px-5 py-16">
-        <div className="mx-auto max-w-md">
-          <div className="mb-8 text-center">
-            <h1 className="text-4xl font-black italic tracking-tighter">
+      <main className="min-h-screen bg-white px-4 py-10 sm:px-6 sm:py-14 md:py-16">
+        <div className="mx-auto w-full max-w-md">
+          <div className="mb-8 text-center sm:mb-10">
+            <h1 className="text-4xl font-black italic tracking-tighter text-black">
               NIKE
             </h1>
 
-            <h2 className="mt-6 text-2xl font-semibold text-black">
+            <h2 className="mt-5 text-2xl font-semibold text-black sm:mt-6 sm:text-3xl">
               Welcome Back
             </h2>
 
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 text-sm text-gray-500 sm:text-base">
               Sign in to your Nike account.
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-5">
+          <form
+            onSubmit={handleLogin}
+            className="space-y-5 sm:space-y-6"
+          >
             <div>
               <label className="mb-2 block text-sm font-medium text-black">
                 Email Address
@@ -195,6 +185,7 @@ export default function LoginPage() {
                   onChange={(e) =>
                     setShowPassword(e.target.checked)
                   }
+                  className="h-4 w-4 accent-black"
                 />
                 Show password
               </label>
@@ -215,7 +206,7 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="mt-8 text-center text-sm text-gray-600">
+          <p className="mt-7 text-center text-sm text-gray-600 sm:mt-8">
             Don&apos;t have an account?{" "}
             <Link
               href="/signup"
@@ -227,5 +218,24 @@ export default function LoginPage() {
         </div>
       </main>
     </>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <>
+          <Navbar />
+          <main className="flex min-h-screen items-center justify-center bg-white">
+            <p className="text-sm font-medium text-gray-600">
+              Loading login page...
+            </p>
+          </main>
+        </>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }

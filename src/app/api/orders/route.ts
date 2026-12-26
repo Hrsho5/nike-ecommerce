@@ -24,15 +24,11 @@ interface OrderItem {
 }
 
 export async function POST(request: NextRequest) {
-  // Track products whose stock has been reserved.
   const reservedProducts: {
     id: number;
     quantity: number;
   }[] = [];
 
-  // Restore reserved stock one product at a time.
-  // Successfully restored products are immediately removed
-  // from the reservation list to prevent duplicate restoration.
   const restoreStock = async () => {
     while (reservedProducts.length > 0) {
       const item = reservedProducts[reservedProducts.length - 1];
@@ -53,7 +49,23 @@ export async function POST(request: NextRequest) {
   };
 
   try {
-    // Verify the current tab's session.
+    // Validate the request origin to protect cookie-authenticated orders.
+    const origin = request.headers.get("origin");
+
+    if (!origin || origin !== request.nextUrl.origin) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid request origin.",
+        },
+        {
+          status: 403,
+          headers: { "Cache-Control": "no-store" },
+        }
+      );
+    }
+
+    // Verify the current browser session.
     const token = getSessionToken(request);
     const user = await getSessionUser(token);
 
@@ -198,7 +210,7 @@ export async function POST(request: NextRequest) {
       products.map((product) => [product.id, product])
     );
 
-    // Validate total requested quantity against current stock.
+    // Validate requested quantity against current stock.
     for (const [productId, totalQuantity] of totalQuantityByProduct) {
       const product = productById.get(productId);
 
@@ -236,7 +248,6 @@ export async function POST(request: NextRequest) {
     }
 
     // Build order items using product information from MongoDB.
-    // Separate sizes remain separate order lines.
     const orderItems: OrderItem[] = [];
     let subtotal = 0;
 
@@ -297,7 +308,6 @@ export async function POST(request: NextRequest) {
       );
 
       if (!updatedProduct) {
-        // Restore stock already reserved for earlier products.
         await restoreStock();
 
         const latestProduct = await Product.findOne({

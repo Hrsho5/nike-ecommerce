@@ -1,10 +1,8 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-
-const SESSION_KEY = "nike-tab-session";
 
 interface Customer {
   _id: string;
@@ -34,32 +32,19 @@ export default function AdminCustomersPage() {
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    let cancelled = false;
+    let active = true;
 
-    const loadCustomers = async () => {
-      const token = sessionStorage.getItem(SESSION_KEY);
-
-      if (!token) {
-        router.replace("/login");
-        return;
-      }
-
-      try {
-        const response = await fetch("/api/admin/customers", {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          cache: "no-store",
-        });
-
+    fetch("/api/admin/customers", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+    })
+      .then(async (response) => {
         const data = await response.json();
 
-        if (cancelled) return;
+        if (!active) return;
 
         if (response.status === 401) {
-          sessionStorage.removeItem(SESSION_KEY);
-          window.dispatchEvent(new Event("nike-session-updated"));
           router.replace("/login");
           return;
         }
@@ -77,8 +62,9 @@ export default function AdminCustomersPage() {
 
         setCustomers(data.customers || []);
         setError("");
-      } catch (err) {
-        if (cancelled) return;
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
 
         console.error("Admin Customers Error:", err);
 
@@ -87,46 +73,32 @@ export default function AdminCustomersPage() {
             ? err.message
             : "Unable to load customers."
         );
-      } finally {
-        if (!cancelled) {
+      })
+      .finally(() => {
+        if (active) {
           setLoading(false);
         }
-      }
-    };
-
-    void loadCustomers();
+      });
 
     return () => {
-      cancelled = true;
+      active = false;
     };
   }, [router]);
 
-  const fetchCustomers = useCallback(async () => {
+  const handleRefresh = async () => {
     setLoading(true);
     setError("");
-
-    const token = sessionStorage.getItem(SESSION_KEY);
-
-    if (!token) {
-      router.replace("/login");
-      setLoading(false);
-      return;
-    }
 
     try {
       const response = await fetch("/api/admin/customers", {
         method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        credentials: "same-origin",
         cache: "no-store",
       });
 
       const data = await response.json();
 
       if (response.status === 401) {
-        sessionStorage.removeItem(SESSION_KEY);
-        window.dispatchEvent(new Event("nike-session-updated"));
         router.replace("/login");
         return;
       }
@@ -155,7 +127,7 @@ export default function AdminCustomersPage() {
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  };
 
   const filteredCustomers = customers.filter((customer) => {
     const searchValue = search.toLowerCase().trim();
@@ -189,7 +161,7 @@ export default function AdminCustomersPage() {
         </div>
 
         <button
-          onClick={() => void fetchCustomers()}
+          onClick={() => void handleRefresh()}
           className="w-full rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-900 transition hover:bg-gray-100 sm:w-auto"
         >
           Refresh Customers
