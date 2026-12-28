@@ -1,3 +1,4 @@
+
 import ProductCard from "@/components/ProductCard";
 
 const products = [
@@ -57,6 +58,7 @@ export default function FeaturedProducts() {
             category={product.category}
             price={product.price}
             image={product.image}
+            textColor="black"
           />
         ))}
       </div>

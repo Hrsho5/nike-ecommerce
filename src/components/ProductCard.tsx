@@ -8,6 +8,7 @@ interface ProductCardProps {
   price: string;
   image: string;
   stock?: number;
+  textColor?: "default" | "black";
 }
 
 export default function ProductCard({
@@ -17,6 +18,7 @@ export default function ProductCard({
   price,
   image,
   stock,
+  textColor = "default",
 }: ProductCardProps) {
   // Format price in Indian Rupees.
   const rawPrice = String(price ?? "").replace(/[₹,\s]/g, "");
@@ -37,6 +39,9 @@ export default function ProductCard({
       ? Math.max(0, stock)
       : undefined;
 
+  const productTextColor =
+    textColor === "black" ? "text-black" : "";
+
   return (
     <Link href={`/products/${id}`} className="group cursor-pointer">
       <div
@@ -45,13 +50,15 @@ export default function ProductCard({
       />
 
       <div className="mt-4">
-        <h3 className="text-lg font-bold">{name}</h3>
+        <h3 className={`text-lg font-bold ${productTextColor}`}>
+          {name}
+        </h3>
 
         <p className="mt-1 text-sm text-gray-500">
           {category}
         </p>
 
-        <p className="mt-2 font-semibold">
+        <p className={`mt-2 font-semibold ${productTextColor}`}>
           {formattedPrice}
         </p>
 
