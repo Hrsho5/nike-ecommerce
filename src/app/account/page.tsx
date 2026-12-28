@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -30,6 +31,8 @@ export default function AccountPage() {
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const [passwordSuccess, setPasswordSuccess] = useState("");
+
+  const [passwordDropdownOpen, setPasswordDropdownOpen] = useState(false);
 
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -423,122 +426,155 @@ export default function AccountPage() {
             </section>
           </div>
 
-          <section className="mt-6 rounded-xl border border-gray-200 p-5 sm:p-6">
-            <h2 className="mb-2 text-lg font-semibold sm:text-xl">
-              Change Password
-            </h2>
-
-            <p className="mb-6 text-sm text-gray-500">
-              Update your password to keep your account secure.
-              You will need to log in again after changing it.
-            </p>
-
-            <form
-              onSubmit={handleChangePassword}
-              className="max-w-xl space-y-5"
+          {/* Change Password Dropdown */}
+          <section className="mt-6 overflow-hidden rounded-xl border border-gray-200">
+            <button
+              type="button"
+              onClick={() =>
+                setPasswordDropdownOpen((previous) => !previous)
+              }
+              aria-expanded={passwordDropdownOpen}
+              aria-controls="change-password-content"
+              className="flex w-full items-center justify-between gap-4 p-5 text-left transition hover:bg-gray-50 sm:p-6"
             >
               <div>
-                <label
-                  htmlFor="currentPassword"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  Current Password
-                </label>
+                <h2 className="text-lg font-semibold sm:text-xl">
+                  Change Password
+                </h2>
 
-                <input
-                  id="currentPassword"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={currentPassword}
-                  onChange={(event) =>
-                    setCurrentPassword(event.target.value)
-                  }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-black"
-                  placeholder="Enter current password"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="newPassword"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  New Password
-                </label>
-
-                <input
-                  id="newPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={8}
-                  maxLength={128}
-                  required
-                  value={newPassword}
-                  onChange={(event) =>
-                    setNewPassword(event.target.value)
-                  }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-black"
-                  placeholder="Enter new password"
-                />
-
-                <p className="mt-1 text-xs text-gray-500">
-                  Minimum 8 characters.
+                <p className="mt-1 text-sm text-gray-500">
+                  Update your password to keep your account secure.
                 </p>
               </div>
 
-              <div>
-                <label
-                  htmlFor="confirmPassword"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  Confirm New Password
-                </label>
-
-                <input
-                  id="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={8}
-                  maxLength={128}
-                  required
-                  value={confirmPassword}
-                  onChange={(event) =>
-                    setConfirmPassword(event.target.value)
-                  }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-black"
-                  placeholder="Confirm new password"
-                />
-              </div>
-
-              {passwordError && (
-                <p
-                  role="alert"
-                  className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
-                >
-                  {passwordError}
-                </p>
-              )}
-
-              {passwordSuccess && (
-                <p
-                  role="status"
-                  className="rounded-lg bg-green-50 p-3 text-sm text-green-700"
-                >
-                  {passwordSuccess}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={passwordLoading}
-                className="w-full rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              <span
+                aria-hidden="true"
+                className={`shrink-0 text-xl transition-transform duration-200 ${
+                  passwordDropdownOpen ? "rotate-180" : ""
+                }`}
               >
-                {passwordLoading
-                  ? "Updating Password..."
-                  : "Update Password"}
-              </button>
-            </form>
+                ↓
+              </span>
+            </button>
+
+            {passwordDropdownOpen && (
+              <div
+                id="change-password-content"
+                className="border-t border-gray-200 p-5 sm:p-6"
+              >
+                <p className="mb-6 text-sm text-gray-500">
+                  You will need to log in again after changing your
+                  password.
+                </p>
+
+                <form
+                  onSubmit={handleChangePassword}
+                  className="max-w-xl space-y-5"
+                >
+                  <div>
+                    <label
+                      htmlFor="currentPassword"
+                      className="mb-2 block text-sm font-medium"
+                    >
+                      Current Password
+                    </label>
+
+                    <input
+                      id="currentPassword"
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      value={currentPassword}
+                      onChange={(event) =>
+                        setCurrentPassword(event.target.value)
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-black"
+                      placeholder="Enter current password"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="newPassword"
+                      className="mb-2 block text-sm font-medium"
+                    >
+                      New Password
+                    </label>
+
+                    <input
+                      id="newPassword"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      maxLength={128}
+                      required
+                      value={newPassword}
+                      onChange={(event) =>
+                        setNewPassword(event.target.value)
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-black"
+                      placeholder="Enter new password"
+                    />
+
+                    <p className="mt-1 text-xs text-gray-500">
+                      Minimum 8 characters.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="confirmPassword"
+                      className="mb-2 block text-sm font-medium"
+                    >
+                      Confirm New Password
+                    </label>
+
+                    <input
+                      id="confirmPassword"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      maxLength={128}
+                      required
+                      value={confirmPassword}
+                      onChange={(event) =>
+                        setConfirmPassword(event.target.value)
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-black"
+                      placeholder="Confirm new password"
+                    />
+                  </div>
+
+                  {passwordError && (
+                    <p
+                      role="alert"
+                      className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+                    >
+                      {passwordError}
+                    </p>
+                  )}
+
+                  {passwordSuccess && (
+                    <p
+                      role="status"
+                      className="rounded-lg bg-green-50 p-3 text-sm text-green-700"
+                    >
+                      {passwordSuccess}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={passwordLoading}
+                    className="w-full rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                  >
+                    {passwordLoading
+                      ? "Updating Password..."
+                      : "Update Password"}
+                  </button>
+                </form>
+              </div>
+            )}
           </section>
         </div>
       </main>
