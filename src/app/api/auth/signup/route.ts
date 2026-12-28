@@ -65,11 +65,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    // Allow only valid email addresses with the exact @gmail.com domain.
+    if (!/^[^\s@]+@gmail\.com$/.test(normalizedEmail)) {
       return NextResponse.json(
         {
           success: false,
-          message: "Please enter a valid email address.",
+          message: "Only valid Gmail addresses ending in @gmail.com are allowed.",
         },
         { status: 400 }
       );

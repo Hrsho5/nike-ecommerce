@@ -30,8 +30,14 @@ function SignupContent() {
     e: React.FormEvent<HTMLFormElement>
   ) => {
     e.preventDefault();
-
     setError("");
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!/^[^\s@]+@gmail\.com$/.test(normalizedEmail)) {
+      setError("Please use a valid Gmail address ending in @gmail.com.");
+      return;
+    }
 
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
@@ -54,7 +60,7 @@ function SignupContent() {
         },
         body: JSON.stringify({
           name,
-          email,
+          email: normalizedEmail,
           password,
         }),
       });
@@ -74,7 +80,6 @@ function SignupContent() {
       }
 
       notifySessionChange();
-
       setSuccess(true);
     } catch (err) {
       console.error("Signup error:", err);
@@ -157,11 +162,15 @@ function SignupContent() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email address"
+                  placeholder="Enter your Gmail address"
                   required
                   autoComplete="email"
                   className={inputStyle}
                 />
+
+                <p className="mt-2 text-xs text-gray-500">
+                  Only @gmail.com email addresses are accepted.
+                </p>
               </div>
 
               <div>
@@ -189,9 +198,7 @@ function SignupContent() {
                 <input
                   type={showPassword ? "text" : "password"}
                   value={confirmPassword}
-                  onChange={(e) =>
-                    setConfirmPassword(e.target.value)
-                  }
+                  onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Confirm your password"
                   required
                   minLength={8}
@@ -204,9 +211,7 @@ function SignupContent() {
                 <input
                   type="checkbox"
                   checked={showPassword}
-                  onChange={(e) =>
-                    setShowPassword(e.target.checked)
-                  }
+                  onChange={(e) => setShowPassword(e.target.checked)}
                   className="h-4 w-4 accent-black"
                 />
                 Show password
