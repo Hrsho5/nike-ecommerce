@@ -44,11 +44,11 @@ export default function FeaturedProducts() {
           Our Collection
         </p>
 
-        <h2 className="mt-2 text-4xl font-black uppercase md:text-5xl">
-          Featured Products
+        <h2 className="mt-2 text-4xl font-black uppercase  text-black md:text-5xl">
+         Featured Products
         </h2>
       </div>
-
+  
       <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
         {products.map((product) => (
           <ProductCard
