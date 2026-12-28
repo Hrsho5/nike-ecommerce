@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useCart, notifySessionChange } from "@/context/CartContext";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,8 +13,17 @@ interface LoggedInUser {
   role: string;
 }
 
+interface SearchProduct {
+  id: number;
+  name: string;
+  category: string;
+  price: string | number;
+  collection?: string;
+}
+
 const SESSION_EVENT = "nike-session-updated";
 const SESSION_BROADCAST_KEY = "nike-session-broadcast";
+const PRODUCT_SEARCH_EVENT = "nike-product-search";
 
 export default function Navbar() {
   const { cartCount } = useCart();
@@ -21,10 +31,53 @@ export default function Navbar() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchProducts, setSearchProducts] = useState<SearchProduct[]>([]);
+  const [searchProductsLoading, setSearchProductsLoading] = useState(false);
   const [user, setUser] = useState<LoggedInUser | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const requestVersion = useRef(0);
+
+  // Load products when the search box is opened.
+  useEffect(() => {
+    if (!searchOpen || searchProducts.length > 0) return;
+
+    const controller = new AbortController();
+
+    const loadSearchProducts = async () => {
+      try {
+        const response = await fetch("/api/products", {
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+
+        if (data.success && Array.isArray(data.products)) {
+          setSearchProducts(data.products);
+        }
+      } catch (error) {
+        if (error instanceof Error && error.name !== "AbortError") {
+          // Suggestions are optional; keep the rest of the navbar usable.
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setSearchProductsLoading(false);
+        }
+      }
+    };
+
+    void loadSearchProducts();
+
+    return () => {
+      controller.abort();
+    };
+  }, [searchOpen, searchProducts.length]);
 
   const checkLogin = useCallback(async () => {
     const currentRequest = ++requestVersion.current;
@@ -60,6 +113,7 @@ export default function Navbar() {
     }
   }, []);
 
+  // Keep login status synchronized across tabs.
   useEffect(() => {
     let active = true;
 
@@ -94,7 +148,6 @@ export default function Navbar() {
     window.addEventListener("storage", handleStorageChange);
     window.addEventListener("focus", handleFocus);
 
-    // Defer the initial check until after the effect completes.
     void Promise.resolve().then(() => {
       if (active) {
         void checkLogin();
@@ -148,6 +201,76 @@ export default function Navbar() {
     }
   };
 
+  // Update the search suggestions immediately as the user types.
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+
+    window.dispatchEvent(
+      new CustomEvent(PRODUCT_SEARCH_EVENT, {
+        detail: value,
+      })
+    );
+  };
+
+  const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const query = searchQuery.trim();
+    const params = new URLSearchParams();
+
+    if (query) {
+      params.set("search", query);
+    }
+
+    setSearchOpen(false);
+    setMenuOpen(false);
+
+    router.push(
+      params.toString() ? `/products?${params.toString()}` : "/products"
+    );
+  };
+
+  const openSearch = () => {
+    const currentSearch =
+      new URLSearchParams(window.location.search).get("search") ?? "";
+
+    setSearchOpen((previous) => {
+      const nextOpen = !previous;
+
+      if (nextOpen && searchProducts.length === 0) {
+        setSearchProductsLoading(true);
+      }
+
+      return nextOpen;
+    });
+
+    setSearchQuery(currentSearch);
+    setMenuOpen(false);
+  };
+
+  const closeMobileMenu = () => {
+    setMenuOpen(false);
+  };
+
+  // Match partial product names, categories, and collections.
+  const normalizedSearchQuery = searchQuery.trim().toLowerCase();
+
+  const matchingSearchProducts = normalizedSearchQuery
+    ? searchProducts
+        .filter((product) => {
+          const name = product.name?.toLowerCase() ?? "";
+          const category = product.category?.toLowerCase() ?? "";
+          const collection = product.collection?.toLowerCase() ?? "";
+
+          return (
+            name.includes(normalizedSearchQuery) ||
+            category.includes(normalizedSearchQuery) ||
+            collection.includes(normalizedSearchQuery)
+          );
+        })
+        .slice(0, 6)
+    : [];
+
   return (
     <nav className="relative z-50 w-full bg-white px-4 py-4 text-black sm:px-6 sm:py-5 lg:px-10">
       <div className="flex items-center justify-between gap-3">
@@ -155,7 +278,10 @@ export default function Navbar() {
         <Link
           href="/"
           className="shrink-0 text-3xl font-extrabold italic"
-          onClick={() => setMenuOpen(false)}
+          onClick={() => {
+            setMenuOpen(false);
+            setSearchOpen(false);
+          }}
         >
           NIKE
         </Link>
@@ -193,44 +319,78 @@ export default function Navbar() {
 
         {/* Right Side */}
         <div className="flex shrink-0 items-center gap-3 sm:gap-5 lg:gap-4 xl:gap-5">
-          {/* Desktop Search */}
-          <Link
-            href="/products"
-            className="hidden text-sm font-medium transition hover:text-gray-500 sm:block lg:hidden xl:block"
-          >
-            Search
-          </Link>
-
-          {/* Mobile and Tablet Search Icon */}
-          <Link
-            href="/products"
-            aria-label="Search products"
+          {/* Search Icon */}
+          <button
+            type="button"
+            onClick={openSearch}
+            aria-label={searchOpen ? "Close search" : "Open search"}
+            aria-expanded={searchOpen}
             title="Search products"
-            className="flex items-center justify-center transition hover:text-gray-500 sm:hidden lg:flex xl:hidden"
+            className="flex items-center justify-center transition hover:text-gray-500"
+          >
+            {searchOpen ? (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            ) : (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
+              </svg>
+            )}
+          </button>
+
+          {/* Shopping Bag Icon */}
+          <Link
+            href="/cart"
+            aria-label={`Shopping bag, ${cartCount} items`}
+            title="Shopping bag"
+            className="relative flex items-center justify-center transition hover:text-gray-500"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              width="21"
-              height="21"
+              width="23"
+              height="23"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.8"
+              strokeWidth="1.7"
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
             >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-4-4" />
+              <path d="M5 8h14l1 13H4L5 8Z" />
+              <path d="M9 9V6a3 3 0 0 1 6 0v3" />
             </svg>
-          </Link>
 
-          {/* Cart */}
-          <Link
-            href="/cart"
-            className="whitespace-nowrap text-sm font-medium transition hover:text-gray-500"
-          >
-            Bag ({cartCount})
+            {cartCount > 0 && (
+              <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-black px-1 text-[10px] font-bold text-white">
+                {cartCount > 99 ? "99+" : cartCount}
+              </span>
+            )}
           </Link>
 
           {/* Desktop Customer Account */}
@@ -309,7 +469,10 @@ export default function Navbar() {
           {/* Mobile and Tablet Menu Button */}
           <button
             type="button"
-            onClick={() => setMenuOpen(!menuOpen)}
+            onClick={() => {
+              setMenuOpen(!menuOpen);
+              setSearchOpen(false);
+            }}
             className="flex shrink-0 flex-col gap-1.5 lg:hidden"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
@@ -335,42 +498,120 @@ export default function Navbar() {
         </div>
       </div>
 
+      {/* Expandable Search Box with Live Suggestions */}
+      {searchOpen && (
+        <div className="absolute right-4 top-full z-50 mt-2 w-[calc(100%-2rem)] max-w-md rounded-xl border border-gray-200 bg-white p-4 shadow-xl sm:right-6 lg:right-10">
+          <form onSubmit={handleSearchSubmit} className="flex items-center gap-3">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="shrink-0 text-gray-500"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4-4" />
+            </svg>
+
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => handleSearchChange(event.target.value)}
+              placeholder="Search shoes..."
+              aria-label="Search products"
+              className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none placeholder:text-gray-400"
+            />
+
+            <button
+              type="submit"
+              className="rounded-full bg-black px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-700"
+            >
+              Search
+            </button>
+          </form>
+
+          {normalizedSearchQuery && (
+            <div className="mt-3 max-h-80 overflow-y-auto border-t border-gray-100 pt-2">
+              {searchProductsLoading ? (
+                <p className="px-2 py-4 text-sm text-gray-500">
+                  Finding products...
+                </p>
+              ) : matchingSearchProducts.length > 0 ? (
+                <div className="flex flex-col">
+                  {matchingSearchProducts.map((product) => (
+                    <Link
+                      key={product.id}
+                      href={`/products/${product.id}`}
+                      onClick={() => {
+                        setSearchOpen(false);
+                        setMenuOpen(false);
+                      }}
+                      className="flex items-center justify-between gap-4 rounded-lg px-3 py-3 transition hover:bg-gray-100"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-black">
+                          {product.name}
+                        </span>
+
+                        <span className="mt-1 block text-xs text-gray-500">
+                          {product.category}
+                          {product.collection ? ` · ${product.collection}` : ""}
+                        </span>
+                      </span>
+
+                      <span className="shrink-0 text-sm text-gray-700">
+                        {typeof product.price === "number"
+                          ? `₹${product.price.toLocaleString("en-IN")}`
+                          : product.price}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p className="px-2 py-4 text-sm text-gray-500">
+                  No matching products found.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Mobile and Tablet Navigation Menu */}
       {menuOpen && (
         <div className="absolute left-0 top-full flex max-h-[calc(100vh-80px)] w-full flex-col gap-5 overflow-y-auto border-t border-gray-100 bg-white px-6 py-6 font-medium shadow-lg lg:hidden">
           <Link
             href="/products?category=Men"
-            onClick={() => setMenuOpen(false)}
+            onClick={closeMobileMenu}
           >
             Men
           </Link>
 
           <Link
             href="/products?category=Women"
-            onClick={() => setMenuOpen(false)}
+            onClick={closeMobileMenu}
           >
             Women
           </Link>
 
           <Link
             href="/products?category=Kids"
-            onClick={() => setMenuOpen(false)}
+            onClick={closeMobileMenu}
           >
             Kids
           </Link>
 
           <Link
             href="/products?category=New"
-            onClick={() => setMenuOpen(false)}
+            onClick={closeMobileMenu}
           >
             New Releases
-          </Link>
-
-          <Link
-            href="/products"
-            onClick={() => setMenuOpen(false)}
-          >
-            Search Products
           </Link>
 
           <div className="border-t border-gray-200 pt-4">
@@ -384,7 +625,7 @@ export default function Navbar() {
                   {user.role === "admin" && (
                     <Link
                       href="/admin"
-                      onClick={() => setMenuOpen(false)}
+                      onClick={closeMobileMenu}
                       className="font-semibold text-black"
                     >
                       Admin Dashboard
@@ -393,14 +634,14 @@ export default function Navbar() {
 
                   <Link
                     href="/account"
-                    onClick={() => setMenuOpen(false)}
+                    onClick={closeMobileMenu}
                   >
                     My Account
                   </Link>
 
                   <Link
                     href="/orders"
-                    onClick={() => setMenuOpen(false)}
+                    onClick={closeMobileMenu}
                   >
                     My Orders
                   </Link>
@@ -419,14 +660,14 @@ export default function Navbar() {
               <div className="flex flex-col gap-4">
                 <Link
                   href="/login"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={closeMobileMenu}
                 >
                   Sign In
                 </Link>
 
                 <Link
                   href="/signup"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={closeMobileMenu}
                 >
                   Join Us
                 </Link>

@@ -2,7 +2,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import ProductCard from "@/components/ProductCard";
 import ProductFilters from "@/components/ProductFilters";
@@ -18,15 +18,34 @@ interface Product {
   stock: number;
 }
 
+const PRODUCT_SEARCH_EVENT = "nike-product-search";
+
 function ProductsContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+
   const urlCategory = searchParams.get("category");
 
+  const [searchTerm, setSearchTerm] = useState(
+    searchParams.get("search") ?? ""
+  );
   const [products, setProducts] = useState<Product[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [manualCategory, setManualCategory] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Listen for search changes from the Navbar.
+  useEffect(() => {
+    const handleProductSearch = (event: Event) => {
+      const customEvent = event as CustomEvent<string>;
+      setSearchTerm(customEvent.detail);
+    };
+
+    window.addEventListener(PRODUCT_SEARCH_EVENT, handleProductSearch);
+
+    return () => {
+      window.removeEventListener(PRODUCT_SEARCH_EVENT, handleProductSearch);
+    };
+  }, []);
 
   // Fetch products from MongoDB through our API.
   useEffect(() => {
@@ -75,37 +94,58 @@ function ProductsContent() {
     return () => controller.abort();
   }, []);
 
-  const validCategories = ["Men", "Women", "Kids"];
+  // Navbar URL is the source of truth for category selection.
+  const validCategories = ["Men", "Women", "Kids", "New"];
 
   const selectedCategory = validCategories.includes(urlCategory || "")
     ? urlCategory!
-    : manualCategory;
+    : "All";
+
+  // Reset both search and category filters.
+  const handleClearFilters = () => {
+    setSearchTerm("");
+
+    window.dispatchEvent(
+      new CustomEvent(PRODUCT_SEARCH_EVENT, {
+        detail: "",
+      })
+    );
+
+    router.replace("/products", { scroll: false });
+  };
+
+  // Filter products using partial text matching.
+  const normalizedSearch = searchTerm.trim().toLowerCase();
 
   const filteredProducts = products.filter((product) => {
     const matchesSearch =
-      product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      product.category.toLowerCase().includes(searchTerm.toLowerCase());
+      !normalizedSearch ||
+      product.name.toLowerCase().includes(normalizedSearch) ||
+      product.category.toLowerCase().includes(normalizedSearch) ||
+      product.collection?.toLowerCase().includes(normalizedSearch);
 
     const matchesCategory =
       selectedCategory === "All" ||
+      selectedCategory === "New" ||
       product.category.toLowerCase().startsWith(
         selectedCategory.toLowerCase()
       );
 
     const matchesNew =
-      urlCategory !== "New" || product.collection === "New";
+      selectedCategory !== "New" ||
+      product.collection?.toLowerCase() === "new";
 
     return matchesSearch && matchesCategory && matchesNew;
   });
 
   const pageTitle =
-    urlCategory === "Men"
+    selectedCategory === "Men"
       ? "Men's Collection"
-      : urlCategory === "Women"
+      : selectedCategory === "Women"
         ? "Women's Collection"
-        : urlCategory === "Kids"
+        : selectedCategory === "Kids"
           ? "Kids' Collection"
-          : urlCategory === "New"
+          : selectedCategory === "New"
             ? "New Releases"
             : "All Products";
 
@@ -128,12 +168,7 @@ function ProductsContent() {
           </p>
         </div>
 
-        <ProductFilters
-          searchTerm={searchTerm}
-          setSearchTerm={setSearchTerm}
-          selectedCategory={selectedCategory}
-          setSelectedCategory={setManualCategory}
-        />
+        <ProductFilters onClearFilters={handleClearFilters} />
 
         {loading ? (
           <div className="py-20 text-center">
@@ -174,8 +209,16 @@ function ProductsContent() {
                 </h2>
 
                 <p className="mt-3 text-gray-500">
-                  Try another search term or category.
+                  Try another search term or clear your filters.
                 </p>
+
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="mt-6 rounded-full bg-black px-6 py-3 text-sm font-semibold text-white transition hover:bg-gray-700"
+                >
+                  Clear Filters
+                </button>
               </div>
             )}
           </>
@@ -191,6 +234,7 @@ export default function ProductsPage() {
       fallback={
         <>
           <Navbar />
+
           <main className="flex min-h-screen items-center justify-center bg-white">
             <p className="text-sm font-medium text-gray-600">
               Loading products...
