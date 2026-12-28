@@ -193,7 +193,7 @@ export default function CartPage() {
     <main className="min-h-screen bg-white text-black">
       <Navbar />
 
-      <section className="px-4 py-10 sm:px-6 sm:py-12 md:px-10 md:py-14 lg:px-16 lg:py-16">
+      <section className="px-4 py-10 sm:px-6 sm:py-12 md:px-8 md:py-14 xl:px-16 xl:py-16">
         <h1 className="text-3xl font-black uppercase sm:text-4xl">
           Shopping Bag
         </h1>
@@ -231,8 +231,8 @@ export default function CartPage() {
             </Link>
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:mt-12 lg:grid-cols-3 lg:gap-12">
-            <div className="space-y-8 lg:col-span-2">
+          <div className="mt-10 grid grid-cols-1 gap-8 xl:mt-12 xl:grid-cols-3 xl:gap-12">
+            <div className="space-y-8 xl:col-span-2">
               {cartItems.map((item) => {
                 const price = Number(
                   String(item.price).replace(/[₹,\s]/g, "")

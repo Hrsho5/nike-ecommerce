@@ -288,8 +288,8 @@ export default function CheckoutPage() {
       <>
         <Navbar />
 
-        <main className="flex min-h-screen items-center justify-center bg-white">
-          <p className="text-sm font-medium text-gray-600">
+        <main className="flex min-h-[70vh] items-center justify-center bg-white px-4">
+          <p className="text-center text-sm font-medium text-gray-600">
             Checking your login session...
           </p>
         </main>
@@ -302,8 +302,8 @@ export default function CheckoutPage() {
       <>
         <Navbar />
 
-        <main className="flex min-h-screen items-center justify-center bg-white px-6">
-          <div className="text-center">
+        <main className="flex min-h-[70vh] items-center justify-center bg-white px-4">
+          <div className="w-full max-w-md text-center">
             <h1 className="text-2xl font-bold text-black">
               Unable to Verify Your Session
             </h1>
@@ -329,53 +329,62 @@ export default function CheckoutPage() {
       <main className="min-h-screen bg-white text-black">
         <Navbar />
 
-        <section className="flex min-h-[70vh] flex-col items-center justify-center px-6 py-16">
-          <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-green-100 text-4xl text-green-700">
+        <section className="flex min-h-[70vh] flex-col items-center justify-center px-4 py-12 sm:px-6 sm:py-16">
+          <div className="mb-6 flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-green-100 text-4xl text-green-700">
             ✓
           </div>
 
-          <h1 className="text-4xl font-black uppercase">
+          <h1 className="text-center text-3xl font-black uppercase sm:text-4xl">
             Order Confirmed!
           </h1>
 
-          <p className="mt-4 text-gray-500">
+          <p className="mt-4 text-center text-sm text-gray-500 sm:text-base">
             Thank you for shopping with us.
           </p>
 
-          <div className="mt-8 w-full max-w-lg rounded-xl bg-gray-50 p-6">
+          <div className="mt-8 w-full max-w-lg rounded-xl bg-gray-50 p-5 sm:p-6">
             <p className="text-sm text-gray-500">Order ID</p>
-            <p className="mt-1 text-lg font-bold">{orderId}</p>
+
+            <p className="mt-1 wrap-anywhere text-lg font-bold">
+              {orderId}
+            </p>
 
             <div className="mt-6 border-t border-gray-200 pt-5">
               <h2 className="text-lg font-bold">Customer Details</h2>
 
-              <p className="mt-3">{customer.name}</p>
-              <p className="mt-1 text-gray-600">{customer.email}</p>
+              <p className="mt-3 wrap-anywhere">
+                {customer.name}
+              </p>
+
+              <p className="mt-1 wrap-anywhere text-gray-600">
+                {customer.email}
+              </p>
+
               <p className="mt-1 text-gray-600">{customer.phone}</p>
 
               <h2 className="mt-6 text-lg font-bold">
                 Delivery Address
               </h2>
 
-              <p className="mt-3 text-gray-600">
+              <p className="mt-3 wrap-anywhere text-gray-600">
                 {customer.address}, {customer.city},{" "}
                 {customer.state} - {customer.pincode}
               </p>
             </div>
 
-            <div className="mt-6 flex justify-between border-t border-gray-200 pt-5 text-lg font-bold">
+            <div className="mt-6 flex flex-wrap justify-between gap-2 border-t border-gray-200 pt-5 text-lg font-bold">
               <span>Order Total</span>
               <span>{formatPrice(orderTotal)}</span>
             </div>
           </div>
 
-          <p className="mt-6 text-sm text-gray-500">
+          <p className="mt-6 text-center text-xs text-gray-500 sm:text-sm">
             This is a demo order. No real payment was collected.
           </p>
 
           <Link
             href="/products"
-            className="mt-8 rounded-full bg-black px-8 py-4 font-semibold text-white transition hover:bg-gray-800"
+            className="mt-8 rounded-full bg-black px-8 py-4 text-center font-semibold text-white transition hover:bg-gray-800"
           >
             Continue Shopping
           </Link>
@@ -389,7 +398,7 @@ export default function CheckoutPage() {
       <main className="min-h-screen bg-white text-black">
         <Navbar />
 
-        <section className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
+        <section className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center sm:px-6">
           <h1 className="text-3xl font-black uppercase">
             Your Bag Is Empty
           </h1>
@@ -413,20 +422,22 @@ export default function CheckoutPage() {
     <main className="min-h-screen bg-white text-black">
       <Navbar />
 
-      <section className="px-6 py-16 md:px-16">
-        <h1 className="text-4xl font-black uppercase">Checkout</h1>
+      <section className="px-4 py-10 sm:px-6 sm:py-12 md:px-8 md:py-14 xl:px-16 xl:py-16">
+        <h1 className="text-3xl font-black uppercase sm:text-4xl">
+          Checkout
+        </h1>
 
-        <p className="mt-3 text-gray-500">
+        <p className="mt-3 text-sm text-gray-500 sm:text-base">
           Complete your details to place your order.
         </p>
 
-        <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-8 xl:mt-12 xl:grid-cols-3 xl:gap-12">
           <form
             onSubmit={handlePlaceOrder}
-            className="space-y-8 lg:col-span-2"
+            className="min-w-0 space-y-8 xl:col-span-2"
           >
             <div>
-              <h2 className="mb-6 text-2xl font-bold">
+              <h2 className="mb-6 text-xl font-bold sm:text-2xl">
                 Contact Information
               </h2>
 
@@ -438,7 +449,7 @@ export default function CheckoutPage() {
                   value={formValues.name}
                   onChange={handleInputChange}
                   required
-                  className="w-full rounded-lg border border-gray-300 px-5 py-4 outline-none focus:border-black"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-4 outline-none focus:border-black sm:px-5"
                 />
 
                 <input
@@ -448,7 +459,7 @@ export default function CheckoutPage() {
                   value={formValues.email}
                   onChange={handleInputChange}
                   required
-                  className="w-full rounded-lg border border-gray-300 px-5 py-4 outline-none focus:border-black"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-4 outline-none focus:border-black sm:px-5"
                 />
 
                 <input
@@ -460,13 +471,13 @@ export default function CheckoutPage() {
                   pattern="[0-9]{10}"
                   title="Enter a valid 10-digit phone number"
                   required
-                  className="w-full rounded-lg border border-gray-300 px-5 py-4 outline-none focus:border-black"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-4 outline-none focus:border-black sm:px-5"
                 />
               </div>
             </div>
 
             <div>
-              <h2 className="mb-6 text-2xl font-bold">
+              <h2 className="mb-6 text-xl font-bold sm:text-2xl">
                 Delivery Address
               </h2>
 
@@ -478,7 +489,7 @@ export default function CheckoutPage() {
                   value={formValues.address}
                   onChange={handleInputChange}
                   required
-                  className="w-full rounded-lg border border-gray-300 px-5 py-4 outline-none focus:border-black"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-4 outline-none focus:border-black sm:px-5"
                 />
 
                 <input
@@ -488,7 +499,7 @@ export default function CheckoutPage() {
                   value={formValues.city}
                   onChange={handleInputChange}
                   required
-                  className="w-full rounded-lg border border-gray-300 px-5 py-4 outline-none focus:border-black"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-4 outline-none focus:border-black sm:px-5"
                 />
 
                 <input
@@ -498,7 +509,7 @@ export default function CheckoutPage() {
                   value={formValues.state}
                   onChange={handleInputChange}
                   required
-                  className="w-full rounded-lg border border-gray-300 px-5 py-4 outline-none focus:border-black"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-4 outline-none focus:border-black sm:px-5"
                 />
 
                 <input
@@ -510,22 +521,22 @@ export default function CheckoutPage() {
                   pattern="[0-9]{6}"
                   title="Enter a valid 6-digit PIN code"
                   required
-                  className="w-full rounded-lg border border-gray-300 px-5 py-4 outline-none focus:border-black"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-4 outline-none focus:border-black sm:px-5"
                 />
               </div>
             </div>
 
             {stockError && (
-              <div className="rounded-xl border border-amber-300 bg-amber-50 p-5">
+              <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 sm:p-5">
                 <div className="flex items-start gap-3">
                   <span className="text-xl text-amber-600">⚠</span>
 
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <h3 className="font-bold text-amber-900">
                       Stock Availability Changed
                     </h3>
 
-                    <p className="mt-2 text-sm leading-6 text-amber-800">
+                    <p className="mt-2 wrap-break-word text-sm leading-6 text-amber-800">
                       {error}
                     </p>
 
@@ -546,7 +557,7 @@ export default function CheckoutPage() {
             )}
 
             {error && !stockError && (
-              <p className="rounded-lg bg-red-50 p-4 text-sm text-red-600">
+              <p className="wrap-break-word rounded-lg bg-red-50 p-4 text-sm text-red-600">
                 {error}
               </p>
             )}
@@ -564,7 +575,7 @@ export default function CheckoutPage() {
             </p>
           </form>
 
-          <aside className="h-fit rounded-xl bg-gray-50 p-6">
+          <aside className="h-fit min-w-0 rounded-xl bg-gray-50 p-5 sm:p-6">
             <h2 className="text-xl font-bold">Order Summary</h2>
 
             <div className="mt-6 space-y-5">
@@ -580,8 +591,10 @@ export default function CheckoutPage() {
                     key={`${item.id}-${item.size}`}
                     className="flex items-center justify-between gap-4"
                   >
-                    <div>
-                      <p className="font-semibold">{item.name}</p>
+                    <div className="min-w-0">
+                      <p className="wrap-break-word font-semibold">
+                        {item.name}
+                      </p>
 
                       <p className="mt-1 text-sm text-gray-500">
                         Size: UK {item.size}
@@ -592,7 +605,7 @@ export default function CheckoutPage() {
                       </p>
                     </div>
 
-                    <p className="shrink-0 font-semibold">
+                    <p className="shrink-0 text-sm font-semibold sm:text-base">
                       {formatPrice(validPrice * item.quantity)}
                     </p>
                   </div>
@@ -601,19 +614,19 @@ export default function CheckoutPage() {
             </div>
 
             <div className="mt-6 border-t border-gray-200 pt-5">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <span>Subtotal</span>
                 <span className="font-semibold">
                   {formatPrice(subtotal)}
                 </span>
               </div>
 
-              <div className="mt-3 flex justify-between">
+              <div className="mt-3 flex justify-between gap-3">
                 <span>Shipping</span>
                 <span className="font-semibold">Free</span>
               </div>
 
-              <div className="mt-5 flex justify-between border-t border-gray-200 pt-5 text-lg font-bold">
+              <div className="mt-5 flex flex-wrap justify-between gap-3 border-t border-gray-200 pt-5 text-lg font-bold">
                 <span>Total</span>
                 <span>{formatPrice(subtotal)}</span>
               </div>
