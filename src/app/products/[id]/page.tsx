@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import Image from "next/image";
 import Navbar from "@/components/Navbar";
@@ -57,12 +58,12 @@ export default async function ProductDetails({
   );
 
   return (
-    <main className="flex min-h-full w-full flex-1 flex-col bg-white text-black">
+    <main className="flex min-h-full w-full flex-1 flex-col bg-white text-black transition-colors duration-200 dark:bg-[#111111] dark:text-white">
       <Navbar />
 
       <section className="flex flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-10 md:px-8 md:py-10 lg:px-16 lg:py-12">
         <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 sm:gap-10 md:grid-cols-2 md:gap-8 lg:gap-12">
-          <div className="mx-auto w-full max-w-xl overflow-hidden rounded-2xl bg-gray-100">
+          <div className="mx-auto w-full max-w-xl overflow-hidden rounded-2xl bg-gray-100 dark:bg-[#252525]">
             <Image
               src={product.image}
               alt={product.name}
@@ -74,7 +75,7 @@ export default async function ProductDetails({
           </div>
 
           <div className="mx-auto w-full max-w-xl md:max-w-none">
-            <p className="text-sm font-semibold uppercase tracking-widest text-gray-500">
+            <p className="text-sm font-semibold uppercase tracking-widest text-gray-500 dark:text-gray-400">
               {product.category}
             </p>
 
@@ -89,21 +90,21 @@ export default async function ProductDetails({
             {/* Stock Availability */}
             <div className="mt-3">
               {stock === 0 ? (
-                <p className="text-sm font-semibold text-red-600">
+                <p className="text-sm font-semibold text-red-600 dark:text-red-400">
                   Out of Stock
                 </p>
               ) : stock <= 5 ? (
-                <p className="text-sm font-semibold text-amber-600">
+                <p className="text-sm font-semibold text-amber-600 dark:text-amber-400">
                   Only {stock} left in stock
                 </p>
               ) : (
-                <p className="text-sm font-semibold text-green-700">
+                <p className="text-sm font-semibold text-green-700 dark:text-green-400">
                   In Stock
                 </p>
               )}
             </div>
 
-            <p className="mt-5 text-sm leading-7 text-gray-600 sm:text-base">
+            <p className="mt-5 text-sm leading-7 text-gray-600 dark:text-gray-300 sm:text-base">
               {product.description ||
                 "Designed for comfort, performance, and everyday style."}
             </p>
@@ -114,7 +115,7 @@ export default async function ProductDetails({
 
             <Link
               href="/products"
-              className="mt-7 inline-block text-sm font-semibold underline underline-offset-4 transition hover:text-gray-500"
+              className="mt-7 inline-block text-sm font-semibold underline underline-offset-4 transition hover:text-gray-500 dark:hover:text-gray-300"
             >
               ← Back to Products
             </Link>

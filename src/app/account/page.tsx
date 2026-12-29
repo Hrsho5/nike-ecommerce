@@ -312,8 +312,8 @@ export default function AccountPage() {
       <>
         <Navbar />
 
-        <main className="flex min-h-[50vh] items-center justify-center px-4">
-          <p className="text-gray-500">
+        <main className="flex min-h-[50vh] items-center justify-center bg-white px-4 text-black dark:bg-[#111111] dark:text-white">
+          <p className="text-gray-500 dark:text-gray-400">
             Loading your account...
           </p>
         </main>
@@ -333,27 +333,27 @@ export default function AccountPage() {
     <>
       <Navbar />
 
-      <main className="w-full bg-white px-4 py-8 text-black sm:px-6 sm:py-10 md:px-10 md:py-12 lg:px-16">
+      <main className="w-full bg-white px-4 py-8 text-black transition-colors duration-200 dark:bg-[#111111] dark:text-white sm:px-6 sm:py-10 md:px-10 md:py-12 lg:px-16">
         <div className="mx-auto w-full max-w-5xl">
           <div className="mb-7 sm:mb-9">
             <h1 className="text-2xl font-bold sm:text-3xl">
               My Account
             </h1>
 
-            <p className="mt-2 text-sm text-gray-500 sm:text-base">
+            <p className="mt-2 text-sm text-gray-500 dark:text-gray-400 sm:text-base">
               Welcome back, {user.name}.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-3 xl:gap-8">
-            <section className="min-w-0 rounded-xl border border-gray-200 p-5 sm:p-6 xl:col-span-2">
+            <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-5 dark:border-[#333333] dark:bg-[#1c1c1c] sm:p-6 xl:col-span-2">
               <h2 className="mb-5 text-lg font-semibold sm:mb-6 sm:text-xl">
                 Account Information
               </h2>
 
               <div className="space-y-5">
                 <div>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
                     Full Name
                   </p>
 
@@ -363,7 +363,7 @@ export default function AccountPage() {
                 </div>
 
                 <div>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
                     Email Address
                   </p>
 
@@ -373,7 +373,7 @@ export default function AccountPage() {
                 </div>
 
                 <div>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
                     Account Type
                   </p>
 
@@ -383,7 +383,7 @@ export default function AccountPage() {
                 </div>
 
                 <div>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
                     Member Since
                   </p>
 
@@ -394,7 +394,7 @@ export default function AccountPage() {
               </div>
             </section>
 
-            <section className="min-w-0 rounded-xl border border-gray-200 p-5 sm:p-6">
+            <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-5 dark:border-[#333333] dark:bg-[#1c1c1c] sm:p-6">
               <h2 className="mb-5 text-lg font-semibold sm:text-xl">
                 Quick Links
               </h2>
@@ -402,14 +402,14 @@ export default function AccountPage() {
               <div className="space-y-3 sm:space-y-4">
                 <Link
                   href="/orders"
-                  className="block rounded-lg bg-gray-100 px-4 py-3 text-sm font-medium text-black transition hover:bg-gray-200"
+                  className="block rounded-lg bg-gray-100 px-4 py-3 text-sm font-medium text-black transition hover:bg-gray-200 dark:bg-[#292929] dark:text-white dark:hover:bg-[#383838]"
                 >
                   My Orders →
                 </Link>
 
                 <Link
                   href="/products"
-                  className="block rounded-lg bg-gray-100 px-4 py-3 text-sm font-medium text-black transition hover:bg-gray-200"
+                  className="block rounded-lg bg-gray-100 px-4 py-3 text-sm font-medium text-black transition hover:bg-gray-200 dark:bg-[#292929] dark:text-white dark:hover:bg-[#383838]"
                 >
                   Continue Shopping →
                 </Link>
@@ -418,7 +418,7 @@ export default function AccountPage() {
                   type="button"
                   onClick={handleLogout}
                   disabled={loggingOut}
-                  className="w-full rounded-lg bg-black px-4 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full rounded-lg bg-black px-4 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-gray-200"
                 >
                   {loggingOut ? "Signing Out..." : "Sign Out"}
                 </button>
@@ -427,7 +427,7 @@ export default function AccountPage() {
           </div>
 
           {/* Change Password Dropdown */}
-          <section className="mt-6 overflow-hidden rounded-xl border border-gray-200">
+          <section className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-[#333333] dark:bg-[#1c1c1c]">
             <button
               type="button"
               onClick={() =>
@@ -435,14 +435,14 @@ export default function AccountPage() {
               }
               aria-expanded={passwordDropdownOpen}
               aria-controls="change-password-content"
-              className="flex w-full items-center justify-between gap-4 p-5 text-left transition hover:bg-gray-50 sm:p-6"
+              className="flex w-full items-center justify-between gap-4 p-5 text-left transition hover:bg-gray-50 dark:hover:bg-[#252525] sm:p-6"
             >
               <div>
                 <h2 className="text-lg font-semibold sm:text-xl">
                   Change Password
                 </h2>
 
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                   Update your password to keep your account secure.
                 </p>
               </div>
@@ -460,9 +460,9 @@ export default function AccountPage() {
             {passwordDropdownOpen && (
               <div
                 id="change-password-content"
-                className="border-t border-gray-200 p-5 sm:p-6"
+                className="border-t border-gray-200 p-5 dark:border-[#333333] sm:p-6"
               >
-                <p className="mb-6 text-sm text-gray-500">
+                <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">
                   You will need to log in again after changing your
                   password.
                 </p>
@@ -488,7 +488,7 @@ export default function AccountPage() {
                       onChange={(event) =>
                         setCurrentPassword(event.target.value)
                       }
-                      className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-black"
+                      className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-black outline-none transition placeholder:text-gray-400 focus:border-black dark:border-[#444444] dark:bg-[#252525] dark:text-white dark:placeholder:text-gray-500 dark:focus:border-white"
                       placeholder="Enter current password"
                     />
                   </div>
@@ -512,11 +512,11 @@ export default function AccountPage() {
                       onChange={(event) =>
                         setNewPassword(event.target.value)
                       }
-                      className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-black"
+                      className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-black outline-none transition placeholder:text-gray-400 focus:border-black dark:border-[#444444] dark:bg-[#252525] dark:text-white dark:placeholder:text-gray-500 dark:focus:border-white"
                       placeholder="Enter new password"
                     />
 
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                       Minimum 8 characters.
                     </p>
                   </div>
@@ -540,7 +540,7 @@ export default function AccountPage() {
                       onChange={(event) =>
                         setConfirmPassword(event.target.value)
                       }
-                      className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-black"
+                      className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-black outline-none transition placeholder:text-gray-400 focus:border-black dark:border-[#444444] dark:bg-[#252525] dark:text-white dark:placeholder:text-gray-500 dark:focus:border-white"
                       placeholder="Confirm new password"
                     />
                   </div>
@@ -548,7 +548,7 @@ export default function AccountPage() {
                   {passwordError && (
                     <p
                       role="alert"
-                      className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+                      className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300"
                     >
                       {passwordError}
                     </p>
@@ -557,7 +557,7 @@ export default function AccountPage() {
                   {passwordSuccess && (
                     <p
                       role="status"
-                      className="rounded-lg bg-green-50 p-3 text-sm text-green-700"
+                      className="rounded-lg bg-green-50 p-3 text-sm text-green-700 dark:bg-green-950/40 dark:text-green-300"
                     >
                       {passwordSuccess}
                     </p>
@@ -566,7 +566,7 @@ export default function AccountPage() {
                   <button
                     type="submit"
                     disabled={passwordLoading}
-                    className="w-full rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                    className="w-full rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-gray-200 sm:w-auto"
                   >
                     {passwordLoading
                       ? "Updating Password..."

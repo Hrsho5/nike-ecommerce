@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -201,10 +202,10 @@ export default function OrdersPage() {
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-white px-5 py-12 text-black sm:px-10 lg:px-20">
+      <main className="min-h-screen bg-white px-5 py-12 text-black transition-colors duration-200 dark:bg-[#111111] dark:text-white sm:px-10 lg:px-20">
         <div className="mx-auto max-w-6xl">
           <div className="mb-10">
-            <p className="mb-2 text-sm text-gray-500">
+            <p className="mb-2 text-sm text-gray-500 dark:text-gray-400">
               Your Account / My Orders
             </p>
 
@@ -212,48 +213,50 @@ export default function OrdersPage() {
               My Orders
             </h1>
 
-            <p className="mt-3 text-gray-600">
+            <p className="mt-3 text-gray-600 dark:text-gray-300">
               Track your purchases and view your order history.
             </p>
           </div>
 
           {loading ? (
-            <div className="py-20 text-center text-gray-500">
+            <div className="py-20 text-center text-gray-500 dark:text-gray-400">
               Loading your orders...
             </div>
           ) : error ? (
-            <div className="rounded-xl border border-gray-200 px-6 py-20 text-center">
-              <p className="text-red-600">{error}</p>
+            <div className="rounded-xl border border-gray-200 bg-white px-6 py-20 text-center dark:border-[#333333] dark:bg-[#1c1c1c]">
+              <p className="text-red-600 dark:text-red-400">
+                {error}
+              </p>
 
               <button
                 type="button"
                 onClick={() => void loadOrders()}
-                className="mt-5 rounded-full bg-black px-7 py-3 text-sm font-semibold text-white transition hover:bg-gray-800"
+                className="mt-5 rounded-full bg-black px-7 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200"
               >
                 Try Again
               </button>
             </div>
           ) : orders.length === 0 ? (
-            <div className="rounded-xl border border-gray-200 px-6 py-20 text-center">
+            <div className="rounded-xl border border-gray-200 bg-white px-6 py-20 text-center dark:border-[#333333] dark:bg-[#1c1c1c]">
               <h2 className="text-2xl font-semibold">
                 No orders yet
               </h2>
 
-              <p className="mt-3 text-gray-500">
+              <p className="mt-3 text-gray-500 dark:text-gray-400">
                 You have not placed any orders yet.
                 Start exploring our latest Nike collection.
               </p>
 
               <Link
                 href="/products"
-                className="mt-7 inline-block rounded-full bg-black px-8 py-3 text-sm font-semibold text-white transition hover:bg-gray-800"
+                className="mt-7 inline-block rounded-full bg-black px-8 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200"
               >
                 Explore Products
               </Link>
             </div>
           ) : (
             <div className="space-y-6">
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-gray-600 dark:text-gray-400">
                 You have {orders.length} order
                 {orders.length !== 1 ? "s" : ""}.
               </p>
@@ -261,11 +264,11 @@ export default function OrdersPage() {
               {orders.map((order) => (
                 <div
                   key={order._id}
-                  className="overflow-hidden rounded-xl border border-gray-200"
+                  className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-[#333333] dark:bg-[#1c1c1c]"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-4 bg-gray-50 px-5 py-4 sm:px-7">
+                  <div className="flex flex-wrap items-center justify-between gap-4 bg-gray-50 px-5 py-4 dark:bg-[#252525] sm:px-7">
                     <div>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
                         ORDER ID
                       </p>
 
@@ -275,7 +278,7 @@ export default function OrdersPage() {
                     </div>
 
                     <div>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
                         ORDER DATE
                       </p>
 
@@ -285,7 +288,7 @@ export default function OrdersPage() {
                     </div>
 
                     <div>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
                         ORDER STATUS
                       </p>
 
@@ -301,7 +304,7 @@ export default function OrdersPage() {
                         key={`${order._id}-${index}`}
                         className="flex items-center gap-4"
                       >
-                        <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                        <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-gray-100 dark:bg-[#292929]">
                           <Image
                             src={item.image}
                             alt={item.name}
@@ -317,11 +320,11 @@ export default function OrdersPage() {
                             {item.name}
                           </h3>
 
-                          <p className="mt-1 text-sm text-gray-500">
+                          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                             Size: {item.size}
                           </p>
 
-                          <p className="text-sm text-gray-500">
+                          <p className="text-sm text-gray-500 dark:text-gray-400">
                             Quantity: {item.quantity}
                           </p>
 
@@ -332,9 +335,9 @@ export default function OrdersPage() {
                       </div>
                     ))}
 
-                    <div className="border-t border-gray-200 pt-5">
+                    <div className="border-t border-gray-200 pt-5 dark:border-[#333333]">
                       <div className="flex justify-between text-sm">
-                        <span className="text-gray-500">
+                        <span className="text-gray-500 dark:text-gray-400">
                           Subtotal
                         </span>
 
@@ -344,7 +347,7 @@ export default function OrdersPage() {
                       </div>
 
                       <div className="mt-2 flex justify-between text-sm">
-                        <span className="text-gray-500">
+                        <span className="text-gray-500 dark:text-gray-400">
                           Shipping
                         </span>
 
@@ -362,7 +365,7 @@ export default function OrdersPage() {
                       </div>
 
                       <div className="mt-4 flex flex-wrap justify-between gap-3 text-sm">
-                        <span className="text-gray-500">
+                        <span className="text-gray-500 dark:text-gray-400">
                           Payment Status
                         </span>
 
@@ -380,7 +383,7 @@ export default function OrdersPage() {
           <div className="mt-10">
             <Link
               href="/account"
-              className="text-sm font-semibold underline underline-offset-4"
+              className="text-sm font-semibold underline underline-offset-4 hover:opacity-70"
             >
               Back to My Account
             </Link>

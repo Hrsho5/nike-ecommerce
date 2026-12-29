@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useState, useEffect } from "react";
@@ -107,15 +106,15 @@ function LoginContent() {
   }
 
   const inputStyle =
-    "w-full min-w-0 rounded-md border border-gray-300 bg-white px-4 py-3.5 sm:py-4 text-base text-black opacity-100 placeholder:text-gray-400 outline-none autofill:bg-white autofill:text-black focus:border-black";
+    "w-full min-w-0 rounded-md border border-gray-300 bg-white px-4 py-3.5 text-base text-black opacity-100 placeholder:text-gray-400 outline-none autofill:bg-white autofill:text-black focus:border-black sm:py-4 dark:border-gray-700 dark:bg-[#1c1c1c] dark:text-white dark:placeholder:text-gray-500 dark:autofill:bg-[#1c1c1c] dark:focus:border-white";
 
   if (checkingSession) {
     return (
       <>
         <Navbar />
 
-        <main className="flex min-h-screen items-center justify-center bg-white">
-          <p className="text-sm font-medium text-gray-600">
+        <main className="flex min-h-screen items-center justify-center bg-white transition-colors duration-200 dark:bg-[#111111]">
+          <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
             Checking your session...
           </p>
         </main>
@@ -127,18 +126,18 @@ function LoginContent() {
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-white px-4 py-10 sm:px-6 sm:py-14 md:py-16">
+      <main className="min-h-screen bg-white px-4 py-10 text-black transition-colors duration-200 dark:bg-[#111111] dark:text-white sm:px-6 sm:py-14 md:py-16">
         <div className="mx-auto w-full max-w-md">
           <div className="mb-8 text-center sm:mb-10">
-            <h1 className="text-4xl font-black italic tracking-tighter text-black">
+            <h1 className="text-4xl font-black italic tracking-tighter text-black dark:text-white">
               NIKE
             </h1>
 
-            <h2 className="mt-5 text-2xl font-semibold text-black sm:mt-6 sm:text-3xl">
+            <h2 className="mt-5 text-2xl font-semibold text-black dark:text-white sm:mt-6 sm:text-3xl">
               Welcome Back
             </h2>
 
-            <p className="mt-2 text-sm text-gray-500 sm:text-base">
+            <p className="mt-2 text-sm text-gray-500 dark:text-gray-400 sm:text-base">
               Sign in to your Nike account.
             </p>
           </div>
@@ -148,7 +147,7 @@ function LoginContent() {
             className="space-y-5 sm:space-y-6"
           >
             <div>
-              <label className="mb-2 block text-sm font-medium text-black">
+              <label className="mb-2 block text-sm font-medium text-black dark:text-white">
                 Email Address
               </label>
 
@@ -164,7 +163,7 @@ function LoginContent() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-black">
+              <label className="mb-2 block text-sm font-medium text-black dark:text-white">
                 Password
               </label>
 
@@ -178,21 +177,21 @@ function LoginContent() {
                 className={inputStyle}
               />
 
-              <label className="mt-3 flex items-center gap-2 text-sm text-gray-600">
+              <label className="mt-3 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
                 <input
                   type="checkbox"
                   checked={showPassword}
                   onChange={(e) =>
                     setShowPassword(e.target.checked)
                   }
-                  className="h-4 w-4 accent-black"
+                  className="h-4 w-4 accent-black dark:accent-white"
                 />
                 Show password
               </label>
             </div>
 
             {error && (
-              <p className="rounded-md bg-red-50 p-3 text-sm text-red-600">
+              <p className="rounded-md bg-red-50 p-3 text-sm text-red-600 dark:bg-red-950/40 dark:text-red-400">
                 {error}
               </p>
             )}
@@ -200,17 +199,17 @@ function LoginContent() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-full bg-black py-4 font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-full bg-black py-4 font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-gray-200"
             >
               {loading ? "Signing in..." : "Sign In"}
             </button>
           </form>
 
-          <p className="mt-7 text-center text-sm text-gray-600 sm:mt-8">
+          <p className="mt-7 text-center text-sm text-gray-600 dark:text-gray-400 sm:mt-8">
             Don&apos;t have an account?{" "}
             <Link
               href="/signup"
-              className="font-semibold text-black underline"
+              className="font-semibold text-black underline dark:text-white"
             >
               Join Us
             </Link>
@@ -227,8 +226,8 @@ export default function LoginPage() {
       fallback={
         <>
           <Navbar />
-          <main className="flex min-h-screen items-center justify-center bg-white">
-            <p className="text-sm font-medium text-gray-600">
+          <main className="flex min-h-screen items-center justify-center bg-white transition-colors duration-200 dark:bg-[#111111]">
+            <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
               Loading login page...
             </p>
           </main>

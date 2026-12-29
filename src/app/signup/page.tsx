@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useState } from "react";
@@ -90,35 +89,35 @@ function SignupContent() {
   };
 
   const inputStyle =
-    "w-full min-w-0 rounded-lg border border-gray-300 bg-white px-4 py-3.5 text-base text-black outline-none transition placeholder:text-gray-400 focus:border-black sm:py-4";
+    "w-full min-w-0 rounded-lg border border-gray-300 bg-white px-4 py-3.5 text-base text-black outline-none transition placeholder:text-gray-400 focus:border-black sm:py-4 dark:border-gray-700 dark:bg-[#1c1c1c] dark:text-white dark:placeholder:text-gray-500 dark:focus:border-white";
 
   return (
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-white px-4 py-10 text-black sm:px-6 sm:py-12 md:py-14">
+      <main className="min-h-screen bg-white px-4 py-10 text-black transition-colors duration-200 dark:bg-[#111111] dark:text-white sm:px-6 sm:py-12 md:py-14">
         <div className="mx-auto w-full max-w-md">
           <div className="mb-8 text-center sm:mb-10">
-            <h1 className="text-4xl font-black italic tracking-tight text-black">
+            <h1 className="text-4xl font-black italic tracking-tight text-black dark:text-white">
               NIKE
             </h1>
 
-            <h2 className="mt-5 text-2xl font-semibold sm:mt-6 sm:text-3xl">
+            <h2 className="mt-5 text-2xl font-semibold text-black dark:text-white sm:mt-6 sm:text-3xl">
               Create your account
             </h2>
 
-            <p className="mt-2 text-sm text-gray-500 sm:text-base">
+            <p className="mt-2 text-sm text-gray-500 dark:text-gray-400 sm:text-base">
               Join us and get ready for your next move.
             </p>
           </div>
 
           {success ? (
-            <div className="rounded-xl border border-green-200 bg-green-50 p-5 text-center sm:p-6">
-              <h3 className="text-xl font-semibold text-green-800">
+            <div className="rounded-xl border border-green-200 bg-green-50 p-5 text-center dark:border-green-900 dark:bg-green-950/30 sm:p-6">
+              <h3 className="text-xl font-semibold text-green-800 dark:text-green-400">
                 Account created successfully!
               </h3>
 
-              <p className="mt-2 text-sm text-green-700">
+              <p className="mt-2 text-sm text-green-700 dark:text-green-300">
                 Your Nike account is ready. You are now signed in.
               </p>
 
@@ -127,7 +126,7 @@ function SignupContent() {
                   router.replace(redirectPath);
                   router.refresh();
                 }}
-                className="mt-6 inline-block w-full rounded-full bg-black px-8 py-3.5 text-sm font-semibold text-white transition hover:bg-gray-800 sm:w-auto"
+                className="mt-6 inline-block w-full rounded-full bg-black px-8 py-3.5 text-sm font-semibold text-white transition hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200 sm:w-auto"
               >
                 {redirectPath === "/checkout"
                   ? "Continue to Checkout"
@@ -137,7 +136,7 @@ function SignupContent() {
           ) : (
             <form onSubmit={handleSignup} className="space-y-5 sm:space-y-6">
               <div>
-                <label className="mb-2 block text-sm font-medium">
+                <label className="mb-2 block text-sm font-medium text-black dark:text-white">
                   Full Name
                 </label>
 
@@ -154,7 +153,7 @@ function SignupContent() {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium">
+                <label className="mb-2 block text-sm font-medium text-black dark:text-white">
                   Email Address
                 </label>
 
@@ -168,13 +167,13 @@ function SignupContent() {
                   className={inputStyle}
                 />
 
-                <p className="mt-2 text-xs text-gray-500">
+                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
                   Only @gmail.com email addresses are accepted.
                 </p>
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium">
+                <label className="mb-2 block text-sm font-medium text-black dark:text-white">
                   Password
                 </label>
 
@@ -191,7 +190,7 @@ function SignupContent() {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium">
+                <label className="mb-2 block text-sm font-medium text-black dark:text-white">
                   Confirm Password
                 </label>
 
@@ -207,18 +206,18 @@ function SignupContent() {
                 />
               </div>
 
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-600">
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
                 <input
                   type="checkbox"
                   checked={showPassword}
                   onChange={(e) => setShowPassword(e.target.checked)}
-                  className="h-4 w-4 accent-black"
+                  className="h-4 w-4 accent-black dark:accent-white"
                 />
                 Show password
               </label>
 
               {error && (
-                <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+                <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600 dark:bg-red-950/40 dark:text-red-400">
                   {error}
                 </p>
               )}
@@ -226,16 +225,16 @@ function SignupContent() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full rounded-full bg-black py-4 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-full bg-black py-4 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-gray-200"
               >
                 {loading ? "Creating Account..." : "Create Account"}
               </button>
 
-              <p className="text-center text-sm text-gray-600">
+              <p className="text-center text-sm text-gray-600 dark:text-gray-400">
                 Already have an account?{" "}
                 <Link
                   href="/login"
-                  className="font-semibold text-black underline"
+                  className="font-semibold text-black underline dark:text-white"
                 >
                   Log In
                 </Link>
@@ -243,7 +242,7 @@ function SignupContent() {
             </form>
           )}
 
-          <p className="mt-8 text-center text-xs text-gray-400">
+          <p className="mt-8 text-center text-xs text-gray-400 dark:text-gray-500">
             By creating an account, you agree to our Terms of Use
             and Privacy Policy.
           </p>
@@ -259,8 +258,8 @@ export default function SignupPage() {
       fallback={
         <>
           <Navbar />
-          <main className="flex min-h-screen items-center justify-center bg-white">
-            <p className="text-sm font-medium text-gray-600">
+          <main className="flex min-h-screen items-center justify-center bg-white transition-colors duration-200 dark:bg-[#111111]">
+            <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
               Loading signup page...
             </p>
           </main>

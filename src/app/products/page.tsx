@@ -150,12 +150,12 @@ function ProductsContent() {
             : "All Products";
 
   return (
-    <main className="min-h-screen bg-white text-black">
+    <main className="min-h-screen bg-white text-black transition-colors duration-200 dark:bg-[#111111] dark:text-white">
       <Navbar />
 
       <section className="px-6 py-16 md:px-16">
         <div className="mb-10">
-          <p className="text-sm font-semibold uppercase tracking-widest text-gray-500">
+          <p className="text-sm font-semibold uppercase tracking-widest text-gray-500 dark:text-gray-400">
             Nike Collection
           </p>
 
@@ -163,7 +163,7 @@ function ProductsContent() {
             {pageTitle}
           </h1>
 
-          <p className="mt-3 text-gray-500">
+          <p className="mt-3 text-gray-500 dark:text-gray-400">
             Explore our collection of sports footwear.
           </p>
         </div>
@@ -172,23 +172,23 @@ function ProductsContent() {
 
         {loading ? (
           <div className="py-20 text-center">
-            <p className="text-lg font-semibold">
+            <p className="text-lg font-semibold text-black dark:text-white">
               Loading products...
             </p>
           </div>
         ) : error ? (
           <div className="py-20 text-center">
-            <h2 className="text-2xl font-bold">
+            <h2 className="text-2xl font-bold text-black dark:text-white">
               Unable to Load Products
             </h2>
 
-            <p className="mt-3 text-gray-500">
+            <p className="mt-3 text-gray-500 dark:text-gray-400">
               {error}
             </p>
           </div>
         ) : (
           <>
-            <p className="mb-6 text-sm text-gray-500">
+            <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">
               Showing {filteredProducts.length} products
             </p>
 
@@ -204,18 +204,18 @@ function ProductsContent() {
               </div>
             ) : (
               <div className="py-20 text-center">
-                <h2 className="text-2xl font-bold">
+                <h2 className="text-2xl font-bold text-black dark:text-white">
                   No Products Found
                 </h2>
 
-                <p className="mt-3 text-gray-500">
+                <p className="mt-3 text-gray-500 dark:text-gray-400">
                   Try another search term or clear your filters.
                 </p>
 
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="mt-6 rounded-full bg-black px-6 py-3 text-sm font-semibold text-white transition hover:bg-gray-700"
+                  className="mt-6 rounded-full bg-black px-6 py-3 text-sm font-semibold text-white transition hover:bg-gray-700 dark:bg-white dark:text-black dark:hover:bg-gray-200"
                 >
                   Clear Filters
                 </button>
@@ -235,8 +235,8 @@ export default function ProductsPage() {
         <>
           <Navbar />
 
-          <main className="flex min-h-screen items-center justify-center bg-white">
-            <p className="text-sm font-medium text-gray-600">
+          <main className="flex min-h-screen items-center justify-center bg-white dark:bg-[#111111]">
+            <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
               Loading products...
             </p>
           </main>

@@ -190,7 +190,7 @@ export default function CartPage() {
   };
 
   return (
-    <main className="min-h-screen bg-white text-black">
+    <main className="min-h-screen bg-white text-black transition-colors duration-200 dark:bg-[#111111] dark:text-white">
       <Navbar />
 
       <section className="px-4 py-10 sm:px-6 sm:py-12 md:px-8 md:py-14 xl:px-16 xl:py-16">
@@ -199,12 +199,12 @@ export default function CartPage() {
         </h1>
 
         {returnToCheckout && (
-          <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-5">
-            <h2 className="font-bold text-amber-900">
+          <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-950/30">
+            <h2 className="font-bold text-amber-900 dark:text-amber-300">
               Update Your Shopping Bag
             </h2>
 
-            <p className="mt-2 text-sm leading-6 text-amber-800">
+            <p className="mt-2 text-sm leading-6 text-amber-800 dark:text-amber-200">
               Some items may no longer have sufficient stock.
               Adjust the quantities below and return to checkout.
               Your previously entered delivery details will be preserved.
@@ -218,14 +218,14 @@ export default function CartPage() {
               Your bag is empty
             </h2>
 
-            <p className="mt-3 max-w-md text-sm leading-6 text-gray-500 sm:text-base">
+            <p className="mt-3 max-w-md text-sm leading-6 text-gray-500 dark:text-gray-400 sm:text-base">
               Looks like you haven&apos;t added anything to your bag yet.
               Explore our collection and find something you love.
             </p>
 
             <Link
               href="/products"
-              className="mt-7 inline-flex w-full max-w-xs items-center justify-center rounded-full bg-black px-8 py-4 text-sm font-semibold text-white transition hover:bg-gray-800 sm:w-auto"
+              className="mt-7 inline-flex w-full max-w-xs items-center justify-center rounded-full bg-black px-8 py-4 text-sm font-semibold text-white transition hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200 sm:w-auto"
             >
               Explore Products
             </Link>
@@ -252,10 +252,10 @@ export default function CartPage() {
                 return (
                   <div
                     key={`${item.id}-${item.size}`}
-                    className="flex flex-col gap-5 border-b border-gray-200 pb-8 sm:flex-row"
+                    className="flex flex-col gap-5 border-b border-gray-200 pb-8 dark:border-[#333333] sm:flex-row"
                   >
                     <div
-                      className="h-40 w-full shrink-0 rounded-xl bg-gray-100 bg-cover bg-center sm:w-40"
+                      className="h-40 w-full shrink-0 rounded-xl bg-gray-100 bg-cover bg-center dark:bg-[#252525] sm:w-40"
                       style={{
                         backgroundImage: `url(${item.image})`,
                       }}
@@ -267,26 +267,26 @@ export default function CartPage() {
                           {item.name}
                         </h2>
 
-                        <p className="mt-2 text-sm text-gray-500">
+                        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
                           {formatINR(item.price)}
                         </p>
 
-                        <p className="mt-2 text-sm text-gray-600">
+                        <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
                           Size: UK {item.size}
                         </p>
 
                         {stockLoaded && availableStock !== undefined && (
                           <div className="mt-3">
                             {availableStock === 0 ? (
-                              <p className="text-sm font-semibold text-red-600">
+                              <p className="text-sm font-semibold text-red-600 dark:text-red-400">
                                 Out of Stock
                               </p>
                             ) : availableStock <= 5 ? (
-                              <p className="text-sm font-semibold text-amber-600">
+                              <p className="text-sm font-semibold text-amber-600 dark:text-amber-400">
                                 Low Stock - Only {availableStock} available
                               </p>
                             ) : (
-                              <p className="text-sm font-semibold text-green-700">
+                              <p className="text-sm font-semibold text-green-700 dark:text-green-400">
                                 In Stock
                               </p>
                             )}
@@ -294,12 +294,12 @@ export default function CartPage() {
                         )}
 
                         {itemHasStockIssue && (
-                          <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3">
-                            <p className="text-sm font-semibold text-red-700">
+                          <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30">
+                            <p className="text-sm font-semibold text-red-700 dark:text-red-300">
                               Insufficient Stock
                             </p>
 
-                            <p className="mt-1 text-sm text-red-600">
+                            <p className="mt-1 text-sm text-red-600 dark:text-red-400">
                               You selected {item.quantity} items, but only{" "}
                               {availableStock} are currently available.
                               Please reduce the quantity.
@@ -309,7 +309,7 @@ export default function CartPage() {
                       </div>
 
                       <div className="mt-5 flex flex-wrap items-center gap-4">
-                        <div className="flex items-center gap-4 rounded-full border border-gray-300 px-4 py-2">
+                        <div className="flex items-center gap-4 rounded-full border border-gray-300 px-4 py-2 dark:border-[#444444]">
                           <button
                             type="button"
                             onClick={() =>
@@ -355,7 +355,7 @@ export default function CartPage() {
                           }
                           aria-label={`Remove ${item.name} from bag`}
                           title="Remove item"
-                          className="inline-flex items-center justify-center text-red-600 transition hover:text-red-800"
+                          className="inline-flex items-center justify-center text-red-600 transition hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
                         >
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
@@ -387,7 +387,7 @@ export default function CartPage() {
               })}
             </div>
 
-            <div className="h-fit rounded-xl bg-gray-50 p-5 sm:p-6">
+            <div className="h-fit rounded-xl bg-gray-50 p-5 dark:bg-[#1c1c1c] sm:p-6">
               <h2 className="text-xl font-bold">
                 Order Summary
               </h2>
@@ -400,24 +400,24 @@ export default function CartPage() {
                 </span>
               </div>
 
-              <p className="mt-3 text-sm text-gray-500">
+              <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
                 Shipping and taxes calculated at checkout.
               </p>
 
               {hasStockIssue && (
-                <div className="mt-5 rounded-lg border border-red-200 bg-red-50 p-3">
-                  <p className="text-sm font-semibold text-red-700">
+                <div className="mt-5 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30">
+                  <p className="text-sm font-semibold text-red-700 dark:text-red-300">
                     Please update your cart.
                   </p>
 
-                  <p className="mt-1 text-sm text-red-600">
+                  <p className="mt-1 text-sm text-red-600 dark:text-red-400">
                     One or more products have insufficient stock.
                   </p>
                 </div>
               )}
 
               {!stockLoaded && (
-                <p className="mt-5 text-center text-sm text-gray-500">
+                <p className="mt-5 text-center text-sm text-gray-500 dark:text-gray-400">
                   Checking product availability...
                 </p>
               )}
@@ -426,7 +426,7 @@ export default function CartPage() {
                 type="button"
                 onClick={handleCheckout}
                 disabled={!stockLoaded || hasStockIssue}
-                className="mt-8 block w-full rounded-full bg-black py-4 text-center font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-gray-400"
+                className="mt-8 block w-full rounded-full bg-black py-4 text-center font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-gray-400 dark:bg-white dark:text-black dark:hover:bg-gray-200 dark:disabled:bg-gray-600 dark:disabled:text-gray-300"
               >
                 {returnToCheckout
                   ? "Return to Checkout"
@@ -434,7 +434,7 @@ export default function CartPage() {
               </button>
 
               {returnToCheckout && (
-                <p className="mt-3 text-center text-xs text-gray-500">
+                <p className="mt-3 text-center text-xs text-gray-500 dark:text-gray-400">
                   Your saved checkout details will be restored.
                 </p>
               )}
