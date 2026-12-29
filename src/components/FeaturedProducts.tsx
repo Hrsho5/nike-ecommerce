@@ -1,4 +1,3 @@
-
 import ProductCard from "@/components/ProductCard";
 
 const products = [
@@ -38,17 +37,17 @@ const products = [
 
 export default function FeaturedProducts() {
   return (
-    <section className="px-6 py-20 md:px-16">
+    <section className="bg-white px-6 py-20 transition-colors duration-200 dark:bg-[#111111] md:px-16">
       <div className="mb-10">
-        <p className="text-sm font-semibold uppercase tracking-widest text-gray-500">
+        <p className="text-sm font-semibold uppercase tracking-widest text-gray-500 dark:text-gray-400">
           Our Collection
         </p>
 
-        <h2 className="mt-2 text-4xl font-black uppercase  text-black md:text-5xl">
-         Featured Products
+        <h2 className="mt-2 text-4xl font-black uppercase text-black dark:text-white md:text-5xl">
+          Featured Products
         </h2>
       </div>
-  
+
       <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
         {products.map((product) => (
           <ProductCard

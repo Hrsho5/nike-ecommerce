@@ -1,7 +1,12 @@
-
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useCart, notifySessionChange } from "@/context/CartContext";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,6 +29,8 @@ interface SearchProduct {
 const SESSION_EVENT = "nike-session-updated";
 const SESSION_BROADCAST_KEY = "nike-session-broadcast";
 const PRODUCT_SEARCH_EVENT = "nike-product-search";
+const THEME_STORAGE_KEY = "nike-theme";
+const THEME_EVENT = "nike-theme-updated";
 
 export default function Navbar() {
   const { cartCount } = useCart();
@@ -37,8 +44,70 @@ export default function Navbar() {
   const [searchProductsLoading, setSearchProductsLoading] = useState(false);
   const [user, setUser] = useState<LoggedInUser | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
 
   const requestVersion = useRef(0);
+
+  // Load the saved theme without synchronously updating React state.
+  useEffect(() => {
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    const shouldUseDarkMode = savedTheme === "dark";
+
+    document.documentElement.classList.toggle("dark", shouldUseDarkMode);
+
+    const timeoutId = window.setTimeout(() => {
+      setDarkMode(shouldUseDarkMode);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, []);
+
+  // Synchronize theme changes across browser tabs and theme events.
+  useEffect(() => {
+    const handleThemeChange = () => {
+      setDarkMode(document.documentElement.classList.contains("dark"));
+    };
+
+    const handleThemeStorage = (event: StorageEvent) => {
+      if (event.key === THEME_STORAGE_KEY) {
+        const shouldUseDarkMode = event.newValue === "dark";
+
+        document.documentElement.classList.toggle(
+          "dark",
+          shouldUseDarkMode
+        );
+
+        handleThemeChange();
+      }
+    };
+
+    window.addEventListener(THEME_EVENT, handleThemeChange);
+    window.addEventListener("storage", handleThemeStorage);
+
+    return () => {
+      window.removeEventListener(THEME_EVENT, handleThemeChange);
+      window.removeEventListener("storage", handleThemeStorage);
+    };
+  }, []);
+
+  // Switch between light and dark themes.
+  const toggleTheme = () => {
+    const nextDarkMode =
+      !document.documentElement.classList.contains("dark");
+
+    document.documentElement.classList.toggle("dark", nextDarkMode);
+
+    localStorage.setItem(
+      THEME_STORAGE_KEY,
+      nextDarkMode ? "dark" : "light"
+    );
+
+    setDarkMode(nextDarkMode);
+
+    window.dispatchEvent(new Event(THEME_EVENT));
+  };
 
   // Load products when the search box is opened.
   useEffect(() => {
@@ -272,7 +341,7 @@ export default function Navbar() {
     : [];
 
   return (
-    <nav className="relative z-50 w-full bg-white px-4 py-4 text-black sm:px-6 sm:py-5 lg:px-10">
+    <nav className="relative z-50 w-full bg-white px-4 py-4 text-black transition-colors duration-200 dark:bg-[#111111] dark:text-white sm:px-6 sm:py-5 lg:px-10">
       <div className="flex items-center justify-between gap-3">
         {/* Nike Logo */}
         <Link
@@ -319,6 +388,59 @@ export default function Navbar() {
 
         {/* Right Side */}
         <div className="flex shrink-0 items-center gap-3 sm:gap-5 lg:gap-4 xl:gap-5">
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              darkMode ? "Switch to light mode" : "Switch to dark mode"
+            }
+            title={
+              darkMode ? "Switch to light mode" : "Switch to dark mode"
+            }
+            className="flex items-center justify-center rounded-full p-1 transition hover:bg-gray-100 dark:hover:bg-[#292929]"
+          >
+            {darkMode ? (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2" />
+                <path d="M12 20v2" />
+                <path d="m4.93 4.93 1.42 1.42" />
+                <path d="m17.65 17.65 1.42 1.42" />
+                <path d="M2 12h2" />
+                <path d="M20 12h2" />
+                <path d="m6.35 17.65-1.42 1.42" />
+                <path d="m19.07 4.93-1.42 1.42" />
+              </svg>
+            ) : (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
+              </svg>
+            )}
+          </button>
+
           {/* Search Icon */}
           <button
             type="button"
@@ -387,7 +509,7 @@ export default function Navbar() {
             </svg>
 
             {cartCount > 0 && (
-              <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-black px-1 text-[10px] font-bold text-white">
+              <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-black px-1 text-[10px] font-bold text-white dark:bg-white dark:text-black">
                 {cartCount > 99 ? "99+" : cartCount}
               </span>
             )}
@@ -415,7 +537,7 @@ export default function Navbar() {
 
                 <Link
                   href="/signup"
-                  className="whitespace-nowrap rounded-full bg-black px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-700 xl:px-5"
+                  className="whitespace-nowrap rounded-full bg-black px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-700 dark:bg-white dark:text-black dark:hover:bg-gray-300 xl:px-5"
                 >
                   Join Us
                 </Link>
@@ -423,7 +545,7 @@ export default function Navbar() {
             )}
 
             {user && accountOpen && (
-              <div className="absolute right-0 top-full mt-4 w-52 rounded-lg border border-gray-200 bg-white p-4 shadow-lg">
+              <div className="absolute right-0 top-full mt-4 w-52 rounded-lg border border-gray-200 bg-white p-4 text-black shadow-lg dark:border-[#333333] dark:bg-[#1c1c1c] dark:text-white">
                 <p className="mb-3 truncate text-sm font-semibold">
                   {user.email}
                 </p>
@@ -433,7 +555,7 @@ export default function Navbar() {
                     <Link
                       href="/admin"
                       onClick={() => setAccountOpen(false)}
-                      className="font-semibold text-black hover:text-gray-500"
+                      className="font-semibold hover:text-gray-500"
                     >
                       Admin Dashboard
                     </Link>
@@ -478,19 +600,19 @@ export default function Navbar() {
             aria-expanded={menuOpen}
           >
             <span
-              className={`h-0.5 w-6 bg-black transition ${
+              className={`h-0.5 w-6 bg-black transition dark:bg-white ${
                 menuOpen ? "translate-y-2 rotate-45" : ""
               }`}
             />
 
             <span
-              className={`h-0.5 w-6 bg-black transition ${
+              className={`h-0.5 w-6 bg-black transition dark:bg-white ${
                 menuOpen ? "opacity-0" : ""
               }`}
             />
 
             <span
-              className={`h-0.5 w-6 bg-black transition ${
+              className={`h-0.5 w-6 bg-black transition dark:bg-white ${
                 menuOpen ? "-translate-y-2 -rotate-45" : ""
               }`}
             />
@@ -500,8 +622,11 @@ export default function Navbar() {
 
       {/* Expandable Search Box with Live Suggestions */}
       {searchOpen && (
-        <div className="absolute right-4 top-full z-50 mt-2 w-[calc(100%-2rem)] max-w-md rounded-xl border border-gray-200 bg-white p-4 shadow-xl sm:right-6 lg:right-10">
-          <form onSubmit={handleSearchSubmit} className="flex items-center gap-3">
+        <div className="absolute right-4 top-full z-50 mt-2 w-[calc(100%-2rem)] max-w-md rounded-xl border border-gray-200 bg-white p-4 text-black shadow-xl dark:border-[#333333] dark:bg-[#1c1c1c] dark:text-white sm:right-6 lg:right-10">
+          <form
+            onSubmit={handleSearchSubmit}
+            className="flex items-center gap-3"
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="21"
@@ -530,14 +655,14 @@ export default function Navbar() {
 
             <button
               type="submit"
-              className="rounded-full bg-black px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-700"
+              className="rounded-full bg-black px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-700 dark:bg-white dark:text-black dark:hover:bg-gray-300"
             >
               Search
             </button>
           </form>
 
           {normalizedSearchQuery && (
-            <div className="mt-3 max-h-80 overflow-y-auto border-t border-gray-100 pt-2">
+            <div className="mt-3 max-h-80 overflow-y-auto border-t border-gray-100 pt-2 dark:border-[#333333]">
               {searchProductsLoading ? (
                 <p className="px-2 py-4 text-sm text-gray-500">
                   Finding products...
@@ -552,20 +677,22 @@ export default function Navbar() {
                         setSearchOpen(false);
                         setMenuOpen(false);
                       }}
-                      className="flex items-center justify-between gap-4 rounded-lg px-3 py-3 transition hover:bg-gray-100"
+                      className="flex items-center justify-between gap-4 rounded-lg px-3 py-3 transition hover:bg-gray-100 dark:hover:bg-[#292929]"
                     >
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-black">
+                        <span className="block truncate text-sm font-semibold">
                           {product.name}
                         </span>
 
                         <span className="mt-1 block text-xs text-gray-500">
                           {product.category}
-                          {product.collection ? ` · ${product.collection}` : ""}
+                          {product.collection
+                            ? ` · ${product.collection}`
+                            : ""}
                         </span>
                       </span>
 
-                      <span className="shrink-0 text-sm text-gray-700">
+                      <span className="shrink-0 text-sm text-gray-700 dark:text-gray-300">
                         {typeof product.price === "number"
                           ? `₹${product.price.toLocaleString("en-IN")}`
                           : product.price}
@@ -585,7 +712,7 @@ export default function Navbar() {
 
       {/* Mobile and Tablet Navigation Menu */}
       {menuOpen && (
-        <div className="absolute left-0 top-full flex max-h-[calc(100vh-80px)] w-full flex-col gap-5 overflow-y-auto border-t border-gray-100 bg-white px-6 py-6 font-medium shadow-lg lg:hidden">
+        <div className="absolute left-0 top-full flex max-h-[calc(100vh-80px)] w-full flex-col gap-5 overflow-y-auto border-t border-gray-100 bg-white px-6 py-6 font-medium text-black shadow-lg dark:border-[#333333] dark:bg-[#111111] dark:text-white lg:hidden">
           <Link
             href="/products?category=Men"
             onClick={closeMobileMenu}
@@ -614,7 +741,7 @@ export default function Navbar() {
             New Releases
           </Link>
 
-          <div className="border-t border-gray-200 pt-4">
+          <div className="border-t border-gray-200 pt-4 dark:border-[#333333]">
             {user ? (
               <>
                 <p className="mb-3 text-sm text-gray-500">
@@ -626,7 +753,7 @@ export default function Navbar() {
                     <Link
                       href="/admin"
                       onClick={closeMobileMenu}
-                      className="font-semibold text-black"
+                      className="font-semibold"
                     >
                       Admin Dashboard
                     </Link>

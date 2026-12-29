@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 
 interface ProductCardProps {
@@ -40,12 +39,17 @@ export default function ProductCard({
       : undefined;
 
   const productTextColor =
-    textColor === "black" ? "text-black" : "";
+    textColor === "black"
+      ? "text-black dark:text-white"
+      : "text-gray-900 dark:text-white";
 
   return (
-    <Link href={`/products/${id}`} className="group cursor-pointer">
+    <Link
+      href={`/products/${id}`}
+      className="group cursor-pointer"
+    >
       <div
-        className="h-72 overflow-hidden rounded-xl bg-gray-100 bg-cover bg-center transition-transform duration-500 group-hover:scale-[1.02]"
+        className="h-72 overflow-hidden rounded-xl bg-gray-100 bg-cover bg-center transition-transform duration-500 group-hover:scale-[1.02] dark:bg-[#252525]"
         style={{ backgroundImage: `url(${image})` }}
       />
 
@@ -54,7 +58,7 @@ export default function ProductCard({
           {name}
         </h3>
 
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
           {category}
         </p>
 
@@ -65,15 +69,15 @@ export default function ProductCard({
         {availableStock !== undefined && (
           <div className="mt-2">
             {availableStock === 0 ? (
-              <p className="text-sm font-semibold text-red-600">
+              <p className="text-sm font-semibold text-red-600 dark:text-red-400">
                 Out of Stock
               </p>
             ) : availableStock <= 5 ? (
-              <p className="text-sm font-semibold text-amber-600">
+              <p className="text-sm font-semibold text-amber-600 dark:text-amber-400">
                 Only {availableStock} left in stock
               </p>
             ) : (
-              <p className="text-sm font-semibold text-green-700">
+              <p className="text-sm font-semibold text-green-700 dark:text-green-400">
                 In Stock
               </p>
             )}
