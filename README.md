@@ -1,6 +1,8 @@
 # Nike E-Commerce Website
 
-A full-stack Nike-inspired eCommerce web application built using **Next.js, React, TypeScript, Tailwind CSS, and MongoDB**. The application provides a complete shopping experience with product browsing, customer authentication, cart management, checkout, order tracking, inventory management, and an administrative dashboard.
+A full-stack Nike-inspired eCommerce web application built using **Next.js, React, TypeScript, Tailwind CSS, and MongoDB**.
+
+The application provides a complete shopping experience with product browsing, customer authentication, cart management, checkout, order tracking, inventory management, and an administrative dashboard.
 
 ## Features Implemented
 
@@ -9,8 +11,7 @@ A full-stack Nike-inspired eCommerce web application built using **Next.js, Reac
 - Responsive navigation bar and footer.
 - Men, Women, Kids, and New Releases categories.
 - Product listing and individual product detail pages.
-- Product category filtering.
-- Product search functionality.
+- Product category filtering and search functionality.
 - About and Contact pages.
 - Responsive layouts for desktop, tablet, and mobile devices.
 - User-controlled light and dark modes.
@@ -39,7 +40,6 @@ A full-stack Nike-inspired eCommerce web application built using **Next.js, Reac
 - Authentication using secure HttpOnly cookies.
 - Seven-day inactivity expiration with a thirty-day absolute session lifetime.
 - Session expiration refreshed through authenticated activity.
-- Previous browser session revocation when logging in or registering another account.
 - Logout functionality with server-side session revocation.
 - Password change functionality.
 - Revocation of existing sessions after a password change.
@@ -125,7 +125,7 @@ A full-stack Nike-inspired eCommerce web application built using **Next.js, Reac
 | Mongoose | Database modelling |
 | Node.js | Server-side runtime |
 | bcryptjs | Password hashing |
-| Web APIs | HTTP requests, browser storage, and session handling |
+| JSON Web APIs | HTTP requests and browser integration |
 
 ## Project Structure
 
@@ -169,37 +169,39 @@ src/
 
 ### Installation
 
-1. Clone the repository:
+**1. Clone the repository**
 
 ```bash
 git clone https://github.com/Hrsho5/nike-ecommerce.git
 ```
 
-2. Navigate to the project directory:
+**2. Navigate to the project directory**
 
 ```bash
 cd nike-ecommerce
 ```
 
-3. Install dependencies:
+**3. Install dependencies**
 
 ```bash
 npm install
 ```
 
-4. Create a `.env.local` file in the project root and configure your MongoDB connection:
+**4. Configure environment variables**
+
+Create a `.env.local` file in the project root:
 
 ```env
 MONGODB_URI=your_mongodb_connection_string
 ```
 
-5. Start the development server:
+**5. Start the development server**
 
 ```bash
 npm run dev
 ```
 
-6. Open the application in your browser:
+**6. Open the application**
 
 ```text
 http://localhost:3000
@@ -239,6 +241,6 @@ Only authenticated users with the administrator role can access admin features.
 
 This project was developed as a hands-on full-stack web development project to implement an eCommerce application using modern web technologies.
 
-It demonstrates frontend development, backend API development, database integration, authentication, session management, theme management, inventory control, and administrative operations.
+It demonstrates frontend development, backend API development, database integration, authentication, secure session management, theme management, inventory control, and administrative operations.
 
 **Disclaimer:** This is an educational project inspired by Nike's online shopping experience. It is not an official Nike website and is not affiliated with or endorsed by Nike, Inc.

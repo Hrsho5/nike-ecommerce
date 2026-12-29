@@ -75,7 +75,7 @@ export default function AddToBagButton({
 
       <button
         onClick={handleAddToBag}
-        className="mt-6 w-full rounded-full bg-black px-8 py-4 font-semibold text-white transition hover:bg-gray-800"
+        className="mt-6 w-full rounded-full border border-gray-300 bg-white px-8 py-4 font-semibold text-black transition hover:bg-gray-100"
       >
         {added ? "Added to Bag ✓" : "Add to Bag"}
       </button>

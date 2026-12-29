@@ -336,7 +336,7 @@ export default function AdminOrdersPage() {
       {/* Page Heading */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-950 dark:text-white sm:text-3xl">
+          <h1 className="text-2xl font-bold text-gray-950 dark:text-black sm:text-3xl">
             Orders
           </h1>
 

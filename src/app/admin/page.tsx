@@ -144,7 +144,7 @@ export default function AdminDashboard() {
     <div className="space-y-6 sm:space-y-8">
       {/* Dashboard Heading */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-950 dark:text-white sm:text-3xl">
+        <h1 className="text-2xl font-bold text-gray-950 dark:text-black sm:text-3xl">
           Dashboard
         </h1>
 
