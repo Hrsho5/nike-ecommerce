@@ -1,6 +1,6 @@
 # Nike E-Commerce Website
 
-A full-stack Nike-inspired eCommerce web application built using **Next.js, React, TypeScript, Tailwind CSS, and MongoDB**. The application provides a shopping experience with product browsing, customer authentication, cart management, checkout, order tracking, inventory management, and an administrative dashboard.
+A full-stack Nike-inspired eCommerce web application built using **Next.js, React, TypeScript, Tailwind CSS, and MongoDB**. The application provides a complete shopping experience with product browsing, customer authentication, cart management, checkout, order tracking, inventory management, and an administrative dashboard.
 
 ## Features Implemented
 
@@ -10,9 +10,13 @@ A full-stack Nike-inspired eCommerce web application built using **Next.js, Reac
 - Men, Women, Kids, and New Releases categories.
 - Product listing and individual product detail pages.
 - Product category filtering.
-- Product search navigation.
+- Product search functionality.
 - About and Contact pages.
-- Responsive layouts for different screen sizes.
+- Responsive layouts for desktop, tablet, and mobile devices.
+- User-controlled light and dark modes.
+- Theme preference saved in local storage.
+- Theme synchronization across browser tabs.
+- Consistent dark-mode styling across shopping and admin pages.
 
 ### 2. Shopping Cart
 - Add products to the shopping cart.
@@ -28,6 +32,7 @@ A full-stack Nike-inspired eCommerce web application built using **Next.js, Reac
 
 ### 3. User Authentication and Account Management
 - Customer registration and login.
+- Registration restricted to valid `@gmail.com` email addresses.
 - Password hashing using bcrypt.
 - Server-side session management using randomly generated tokens.
 - SHA-256 hashing of session tokens before database storage.
@@ -55,12 +60,15 @@ A full-stack Nike-inspired eCommerce web application built using **Next.js, Reac
 - Automatic inventory deduction after successful order placement.
 - Stock restoration if order processing fails after inventory reservation.
 
+**Note:** Checkout uses a demonstration payment flow. No real payment gateway or payment processing integration is implemented.
+
 ### 5. Admin Dashboard
 - Dedicated administrator dashboard.
 - Dashboard statistics for orders, customers, products, and revenue.
 - Recent orders overview.
 - Admin-only access protection.
 - Responsive admin navigation and sidebar.
+- Light and dark theme support.
 
 ### 6. Admin Product Management
 - View all products.
@@ -73,6 +81,7 @@ A full-stack Nike-inspired eCommerce web application built using **Next.js, Reac
   - In Stock
   - Low Stock
   - Out of Stock
+- Dark-mode support for product management.
 
 ### 7. Admin Order Management
 - View all customer orders.
@@ -86,6 +95,7 @@ A full-stack Nike-inspired eCommerce web application built using **Next.js, Reac
   - Shipped
   - Delivered
 - View payment status and order totals.
+- Dark-mode support for order management.
 
 ### 8. Admin Customer Management
 - View registered customers.
@@ -93,6 +103,7 @@ A full-stack Nike-inspired eCommerce web application built using **Next.js, Reac
 - View customer registration dates.
 - Display customer account information.
 - Refresh customer records.
+- Dark-mode support for customer management.
 
 ### 9. Database Integration
 - MongoDB Atlas integration using Mongoose.
@@ -109,12 +120,12 @@ A full-stack Nike-inspired eCommerce web application built using **Next.js, Reac
 | Next.js | Full-stack React framework |
 | React | User interface |
 | TypeScript | Type safety |
-| Tailwind CSS | Styling |
+| Tailwind CSS | Styling and responsive design |
 | MongoDB Atlas | Database |
 | Mongoose | Database modelling |
 | Node.js | Server-side runtime |
 | bcryptjs | Password hashing |
-| Web APIs | HTTP requests and session handling |
+| Web APIs | HTTP requests, browser storage, and session handling |
 
 ## Project Structure
 
@@ -217,10 +228,10 @@ The application includes a role-based admin panel.
 
 To access the admin dashboard:
 
-1. Register a customer account.
+1. Register a customer account using a valid Gmail address.
 2. Update the account's role to `admin` in the MongoDB database.
 3. Log in using that account.
-4. Open the Admin Dashboard through the account navigation menu.
+4. Open the Admin Dashboard through the account navigation menu or navigate to `/admin`.
 
 Only authenticated users with the administrator role can access admin features.
 
@@ -228,6 +239,6 @@ Only authenticated users with the administrator role can access admin features.
 
 This project was developed as a hands-on full-stack web development project to implement an eCommerce application using modern web technologies.
 
-It demonstrates frontend development, backend API development, database integration, authentication, session management, inventory control, and administrative operations.
+It demonstrates frontend development, backend API development, database integration, authentication, session management, theme management, inventory control, and administrative operations.
 
 **Disclaimer:** This is an educational project inspired by Nike's online shopping experience. It is not an official Nike website and is not affiliated with or endorsed by Nike, Inc.
