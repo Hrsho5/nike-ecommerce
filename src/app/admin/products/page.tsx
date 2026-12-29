@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -5,9 +6,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const inputClass =
-  "w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-950 placeholder:text-gray-500 outline-none transition focus:border-black focus:ring-1 focus:ring-black";
+  "w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-950 placeholder:text-gray-500 outline-none transition focus:border-black focus:ring-1 focus:ring-black dark:border-[#444444] dark:bg-[#111111] dark:text-white dark:placeholder:text-gray-500 dark:focus:border-white dark:focus:ring-white";
 
-const labelClass = "mb-2 block text-sm font-semibold text-gray-900";
+const labelClass =
+  "mb-2 block text-sm font-semibold text-gray-900 dark:text-gray-200";
 
 interface Product {
   _id: string;
@@ -306,20 +308,23 @@ export default function AdminProductsPage() {
     if (stock <= 0) {
       return {
         label: "Out of Stock",
-        className: "bg-red-100 text-red-700",
+        className:
+          "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
       };
     }
 
     if (stock <= 5) {
       return {
         label: "Low Stock",
-        className: "bg-yellow-100 text-yellow-800",
+        className:
+          "bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300",
       };
     }
 
     return {
       label: "In Stock",
-      className: "bg-green-100 text-green-700",
+      className:
+        "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
     };
   };
 
@@ -327,11 +332,11 @@ export default function AdminProductsPage() {
     <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-950 sm:text-3xl">
+          <h1 className="text-2xl font-bold text-gray-950 dark:text-white sm:text-3xl">
             Product Management
           </h1>
 
-          <p className="mt-2 text-sm text-gray-600 sm:text-base">
+          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 sm:text-base">
             Manage your Nike store products and inventory.
           </p>
         </div>
@@ -350,27 +355,33 @@ export default function AdminProductsPage() {
             setError("");
             setSuccess("");
           }}
-          className="w-full rounded-lg bg-black px-6 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 sm:w-auto"
+          className="w-full rounded-lg bg-black px-6 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200 sm:w-auto"
         >
           {showForm ? "Close Form" : "+ Add New Product"}
         </button>
       </div>
 
       {error && (
-        <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+        >
           {error}
         </div>
       )}
 
       {success && (
-        <div className="rounded-lg bg-green-50 p-4 text-sm text-green-700">
+        <div
+          role="status"
+          className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700 dark:border-green-900 dark:bg-green-950/40 dark:text-green-300"
+        >
           {success}
         </div>
       )}
 
       {showForm && (
-        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-          <h2 className="mb-5 text-lg font-bold text-gray-950 sm:mb-6 sm:text-xl">
+        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-[#333333] dark:bg-[#1c1c1c] sm:p-6">
+          <h2 className="mb-5 text-lg font-bold text-gray-950 dark:text-white sm:mb-6 sm:text-xl">
             {editingId !== null ? "Edit Product" : "Add New Product"}
           </h2>
 
@@ -390,7 +401,7 @@ export default function AdminProductsPage() {
                   readOnly={editingId !== null}
                   className={`${inputClass} ${
                     editingId !== null
-                      ? "cursor-not-allowed bg-gray-100"
+                      ? "cursor-not-allowed bg-gray-100 dark:bg-[#252525]"
                       : ""
                   }`}
                   placeholder="Example: 101"
@@ -457,7 +468,7 @@ export default function AdminProductsPage() {
                   className={inputClass}
                   placeholder="Example: 25"
                 />
-                <p className="mt-2 text-xs text-gray-500">
+                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
                   Enter the number of units currently available.
                 </p>
               </div>
@@ -504,7 +515,7 @@ export default function AdminProductsPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full rounded-lg bg-black px-6 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                className="w-full rounded-lg bg-black px-6 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-gray-200 sm:w-auto"
               >
                 {submitting
                   ? editingId !== null
@@ -520,7 +531,7 @@ export default function AdminProductsPage() {
                   type="button"
                   onClick={resetForm}
                   disabled={submitting}
-                  className="w-full rounded-lg border border-gray-300 px-6 py-3 text-sm font-semibold text-gray-800 transition hover:bg-gray-50 disabled:opacity-60 sm:w-auto"
+                  className="w-full rounded-lg border border-gray-300 px-6 py-3 text-sm font-semibold text-gray-800 transition hover:bg-gray-50 disabled:opacity-60 dark:border-[#444444] dark:text-gray-200 dark:hover:bg-[#333333] sm:w-auto"
                 >
                   Cancel
                 </button>
@@ -530,9 +541,9 @@ export default function AdminProductsPage() {
         </div>
       )}
 
-      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-[#333333] dark:bg-[#1c1c1c] sm:p-6">
         <div className="mb-5 flex flex-col justify-between gap-3 sm:mb-6 sm:flex-row sm:items-center">
-          <h2 className="text-lg font-bold text-gray-950 sm:text-xl">
+          <h2 className="text-lg font-bold text-gray-950 dark:text-white sm:text-xl">
             All Products ({products.length})
           </h2>
 
@@ -540,25 +551,25 @@ export default function AdminProductsPage() {
             type="button"
             onClick={() => void fetchProducts()}
             disabled={loading || submitting}
-            className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-800 transition hover:bg-gray-50 disabled:opacity-50 sm:w-auto"
+            className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-800 transition hover:bg-gray-50 disabled:opacity-50 dark:border-[#444444] dark:text-gray-200 dark:hover:bg-[#333333] sm:w-auto"
           >
             Refresh
           </button>
         </div>
 
         {loading ? (
-          <p className="py-10 text-center text-gray-600">
+          <p className="py-10 text-center text-gray-600 dark:text-gray-400">
             Loading products...
           </p>
         ) : products.length === 0 ? (
-          <p className="py-10 text-center text-gray-600">
+          <p className="py-10 text-center text-gray-600 dark:text-gray-400">
             No products found.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-237.5 text-left text-sm">
               <thead>
-                <tr className="border-b border-gray-200 text-gray-600">
+                <tr className="border-b border-gray-200 text-gray-600 dark:border-[#333333] dark:text-gray-400">
                   <th className="px-3 py-3 sm:px-4">Image</th>
                   <th className="px-3 py-3 sm:px-4">Product</th>
                   <th className="px-3 py-3 sm:px-4">Category</th>
@@ -578,7 +589,7 @@ export default function AdminProductsPage() {
                   return (
                     <tr
                       key={product._id}
-                      className="border-b border-gray-100"
+                      className="border-b border-gray-100 dark:border-[#333333]"
                     >
                       <td className="px-3 py-3 sm:px-4">
                         <Image
@@ -591,23 +602,23 @@ export default function AdminProductsPage() {
                         />
                       </td>
 
-                      <td className="px-3 py-3 font-semibold text-gray-950 sm:px-4">
+                      <td className="px-3 py-3 font-semibold text-gray-950 dark:text-white sm:px-4">
                         {product.name}
                       </td>
 
-                      <td className="px-3 py-3 text-gray-700 sm:px-4">
+                      <td className="px-3 py-3 text-gray-700 dark:text-gray-300 sm:px-4">
                         {product.category}
                       </td>
 
-                      <td className="whitespace-nowrap px-3 py-3 font-semibold text-gray-950 sm:px-4">
+                      <td className="whitespace-nowrap px-3 py-3 font-semibold text-gray-950 dark:text-white sm:px-4">
                         ₹{Number(product.price).toLocaleString("en-IN")}
                       </td>
 
-                      <td className="px-3 py-3 text-gray-700 sm:px-4">
+                      <td className="px-3 py-3 text-gray-700 dark:text-gray-300 sm:px-4">
                         {product.id}
                       </td>
 
-                      <td className="px-3 py-3 font-semibold text-gray-950 sm:px-4">
+                      <td className="px-3 py-3 font-semibold text-gray-950 dark:text-white sm:px-4">
                         {stock}
                       </td>
 
@@ -625,7 +636,7 @@ export default function AdminProductsPage() {
                             type="button"
                             onClick={() => handleEditProduct(product)}
                             disabled={submitting}
-                            className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-900 transition hover:bg-black hover:text-white disabled:opacity-50 sm:px-4"
+                            className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-900 transition hover:bg-black hover:text-white disabled:opacity-50 dark:border-[#555555] dark:text-gray-200 dark:hover:bg-white dark:hover:text-black sm:px-4"
                           >
                             Edit
                           </button>
@@ -634,7 +645,7 @@ export default function AdminProductsPage() {
                             type="button"
                             onClick={() => void handleDeleteProduct(product)}
                             disabled={submitting}
-                            className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-600 hover:text-white disabled:opacity-50 sm:px-4"
+                            className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-600 hover:text-white disabled:opacity-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white sm:px-4"
                           >
                             Delete
                           </button>

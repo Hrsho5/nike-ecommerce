@@ -140,7 +140,7 @@ export default function AdminCustomersPage() {
 
   if (loading) {
     return (
-      <div className="py-20 text-center text-gray-600">
+      <div className="py-20 text-center text-gray-600 dark:text-gray-300">
         Loading customers...
       </div>
     );
@@ -151,18 +151,19 @@ export default function AdminCustomersPage() {
       {/* Page heading */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-950 sm:text-3xl">
+          <h1 className="text-2xl font-bold text-gray-950 dark:text-white sm:text-3xl">
             Customers
           </h1>
 
-          <p className="mt-2 text-sm text-gray-600 sm:text-base">
+          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 sm:text-base">
             View and manage your registered customers.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={() => void handleRefresh()}
-          className="w-full rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-900 transition hover:bg-gray-100 sm:w-auto"
+          className="w-full rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-900 transition hover:bg-gray-100 dark:border-[#444444] dark:bg-[#1c1c1c] dark:text-white dark:hover:bg-[#333333] sm:w-auto"
         >
           Refresh Customers
         </button>
@@ -170,67 +171,70 @@ export default function AdminCustomersPage() {
 
       {/* Error message */}
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+        >
           {error}
         </div>
       )}
 
       {/* Customer statistics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-          <p className="text-sm font-medium text-gray-600">
+        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-[#333333] dark:bg-[#1c1c1c] sm:p-5">
+          <p className="text-sm font-medium text-gray-600 dark:text-gray-400">
             Total Registered Customers
           </p>
 
-          <p className="mt-2 text-2xl font-bold text-gray-950">
+          <p className="mt-2 text-2xl font-bold text-gray-950 dark:text-white">
             {customers.length}
           </p>
         </div>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-          <p className="text-sm font-medium text-gray-600">
+        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-[#333333] dark:bg-[#1c1c1c] sm:p-5">
+          <p className="text-sm font-medium text-gray-600 dark:text-gray-400">
             Customers Found
           </p>
 
-          <p className="mt-2 text-2xl font-bold text-gray-950">
+          <p className="mt-2 text-2xl font-bold text-gray-950 dark:text-white">
             {filteredCustomers.length}
           </p>
         </div>
       </div>
 
       {/* Search */}
-      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-[#333333] dark:bg-[#1c1c1c] sm:p-5">
         <input
           type="text"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search by customer name or email..."
-          className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-900 outline-none focus:border-black"
+          className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 outline-none placeholder:text-gray-500 focus:border-black dark:border-[#444444] dark:bg-[#111111] dark:text-white dark:placeholder:text-gray-500 dark:focus:border-white"
         />
       </div>
 
       {/* Customers table */}
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div className="border-b border-gray-200 px-4 py-4 sm:px-6 sm:py-5">
-          <h2 className="text-base font-bold text-gray-950 sm:text-lg">
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-[#333333] dark:bg-[#1c1c1c]">
+        <div className="border-b border-gray-200 px-4 py-4 dark:border-[#333333] sm:px-6 sm:py-5">
+          <h2 className="text-base font-bold text-gray-950 dark:text-white sm:text-lg">
             All Customers ({filteredCustomers.length})
           </h2>
         </div>
 
         {filteredCustomers.length === 0 ? (
           <div className="px-4 py-16 text-center sm:px-6">
-            <p className="font-semibold text-gray-800">
+            <p className="font-semibold text-gray-800 dark:text-gray-200">
               No customers found.
             </p>
 
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
               Try changing your search.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-150 text-left text-sm">
-              <thead className="bg-gray-50 text-gray-700">
+              <thead className="bg-gray-50 text-gray-700 dark:bg-[#252525] dark:text-gray-300">
                 <tr>
                   <th className="whitespace-nowrap px-4 py-4 sm:px-6">
                     Customer
@@ -251,30 +255,30 @@ export default function AdminCustomersPage() {
                 {filteredCustomers.map((customer) => (
                   <tr
                     key={customer._id}
-                    className="border-t border-gray-200"
+                    className="border-t border-gray-200 dark:border-[#333333]"
                   >
                     <td className="px-4 py-5 sm:px-6">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-bold text-gray-700 sm:h-10 sm:w-10">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-bold text-gray-700 dark:bg-[#333333] dark:text-gray-200 sm:h-10 sm:w-10">
                           {customer.name.charAt(0).toUpperCase()}
                         </div>
 
-                        <span className="max-w-40 wrap-break-words font-semibold text-gray-900">
+                        <span className="max-w-40 wrap-break-words font-semibold text-gray-900 dark:text-white">
                           {customer.name}
                         </span>
                       </div>
                     </td>
 
-                    <td className="max-w-56 break-all px-4 py-5 text-gray-700 sm:px-6">
+                    <td className="max-w-56 break-all px-4 py-5 text-gray-700 dark:text-gray-300 sm:px-6">
                       {customer.email}
                     </td>
 
-                    <td className="whitespace-nowrap px-4 py-5 text-gray-700 sm:px-6">
+                    <td className="whitespace-nowrap px-4 py-5 text-gray-700 dark:text-gray-300 sm:px-6">
                       {formatDate(customer.createdAt)}
                     </td>
 
                     <td className="px-4 py-5 sm:px-6">
-                      <span className="whitespace-nowrap rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                      <span className="whitespace-nowrap rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
                         Customer
                       </span>
                     </td>

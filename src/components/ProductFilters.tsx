@@ -1,4 +1,3 @@
-
 "use client";
 
 interface ProductFiltersProps {
@@ -13,7 +12,7 @@ export default function ProductFilters({
       <button
         type="button"
         onClick={onClearFilters}
-        className="text-sm font-semibold text-gray-500 underline transition hover:text-black"
+        className="text-sm font-semibold text-gray-500 underline transition hover:text-black dark:text-gray-400 dark:hover:text-white"
       >
         Clear Filters
       </button>

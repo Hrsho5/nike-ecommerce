@@ -96,7 +96,7 @@ export default function AdminDashboard() {
 
   if (loading) {
     return (
-      <div className="py-20 text-center text-gray-600">
+      <div className="py-20 text-center text-gray-600 dark:text-gray-300">
         Loading dashboard...
       </div>
     );
@@ -104,14 +104,14 @@ export default function AdminDashboard() {
 
   if (error || !dashboard) {
     return (
-      <div className="rounded-xl bg-white p-5 text-center shadow-sm sm:p-8">
-        <p className="font-semibold text-red-600">
+      <div className="rounded-xl border border-gray-200 bg-white p-5 text-center shadow-sm dark:border-[#333333] dark:bg-[#1c1c1c] sm:p-8">
+        <p className="font-semibold text-red-600 dark:text-red-400">
           {error || "Dashboard data unavailable."}
         </p>
 
         <button
           onClick={() => router.refresh()}
-          className="mt-4 rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white"
+          className="mt-4 rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200"
         >
           Try Again
         </button>
@@ -144,11 +144,11 @@ export default function AdminDashboard() {
     <div className="space-y-6 sm:space-y-8">
       {/* Dashboard Heading */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-950 sm:text-3xl">
+        <h1 className="text-2xl font-bold text-gray-950 dark:text-white sm:text-3xl">
           Dashboard
         </h1>
 
-        <p className="mt-2 text-sm text-gray-600 sm:text-base">
+        <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 sm:text-base">
           Welcome to your Nike store administration panel.
         </p>
       </div>
@@ -158,13 +158,13 @@ export default function AdminDashboard() {
         {stats.map((stat) => (
           <div
             key={stat.title}
-            className="min-w-0 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
+            className="min-w-0 rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-colors duration-200 dark:border-[#333333] dark:bg-[#1c1c1c] sm:p-6"
           >
-            <p className="text-sm font-medium text-gray-700">
+            <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
               {stat.title}
             </p>
 
-            <h2 className="mt-3 wrap-break-word text-xl font-bold text-gray-950 sm:text-2xl">
+            <h2 className="mt-3 wrap-break-word text-xl font-bold text-gray-950 dark:text-white sm:text-2xl">
               {stat.value}
             </h2>
           </div>
@@ -172,29 +172,29 @@ export default function AdminDashboard() {
       </div>
 
       {/* Recent Orders */}
-      <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+      <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-colors duration-200 dark:border-[#333333] dark:bg-[#1c1c1c] sm:p-6">
         <div className="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-lg font-bold text-gray-950 sm:text-xl">
+          <h2 className="text-lg font-bold text-gray-950 dark:text-white sm:text-xl">
             Recent Orders
           </h2>
 
           <Link
             href="/admin/orders"
-            className="w-fit text-sm font-semibold text-gray-900 underline hover:text-gray-600"
+            className="w-fit text-sm font-semibold text-gray-900 underline transition hover:text-gray-600 dark:text-gray-200 dark:hover:text-white"
           >
             View all
           </Link>
         </div>
 
         {recentOrders.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-600">
+          <p className="py-8 text-center text-sm text-gray-600 dark:text-gray-400">
             No orders have been placed yet.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-175 text-left text-sm">
               <thead>
-                <tr className="border-b border-gray-200 text-gray-700">
+                <tr className="border-b border-gray-200 text-gray-700 dark:border-[#333333] dark:text-gray-300">
                   <th className="px-4 py-3">Order ID</th>
                   <th className="px-4 py-3">Customer</th>
                   <th className="px-4 py-3">Items</th>
@@ -210,33 +210,33 @@ export default function AdminDashboard() {
                     key={order.orderId}
                     className={
                       index !== recentOrders.length - 1
-                        ? "border-b border-gray-200"
+                        ? "border-b border-gray-200 dark:border-[#333333]"
                         : ""
                     }
                   >
-                    <td className="max-w-40 truncate px-4 py-4 font-semibold text-gray-950">
+                    <td className="max-w-40 truncate px-4 py-4 font-semibold text-gray-950 dark:text-white">
                       {order.orderId}
                     </td>
 
-                    <td className="max-w-40 truncate px-4 py-4 text-gray-800">
+                    <td className="max-w-40 truncate px-4 py-4 text-gray-800 dark:text-gray-300">
                       {order.customerName || "N/A"}
                     </td>
 
-                    <td className="px-4 py-4 text-gray-800">
+                    <td className="px-4 py-4 text-gray-800 dark:text-gray-300">
                       {order.itemCount}
                     </td>
 
-                    <td className="whitespace-nowrap px-4 py-4 font-semibold text-gray-950">
+                    <td className="whitespace-nowrap px-4 py-4 font-semibold text-gray-950 dark:text-white">
                       {formatCurrency(Number(order.total) || 0)}
                     </td>
 
                     <td className="px-4 py-4">
-                      <span className="whitespace-nowrap rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-800">
+                      <span className="whitespace-nowrap rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-800 dark:bg-[#333333] dark:text-gray-200">
                         {order.status}
                       </span>
                     </td>
 
-                    <td className="whitespace-nowrap px-4 py-4 text-gray-700">
+                    <td className="whitespace-nowrap px-4 py-4 text-gray-700 dark:text-gray-400">
                       {order.createdAt
                         ? new Date(order.createdAt).toLocaleDateString("en-IN")
                         : "N/A"}
