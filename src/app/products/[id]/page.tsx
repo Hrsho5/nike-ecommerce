@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import Image from "next/image";
 import Navbar from "@/components/Navbar";
@@ -58,11 +57,11 @@ export default async function ProductDetails({
   );
 
   return (
-    <main className="w-full bg-white text-black">
+    <main className="flex min-h-full w-full flex-1 flex-col bg-white text-black">
       <Navbar />
 
-      <section className="px-4 py-8 sm:px-6 sm:py-10 md:px-8 md:py-10 lg:px-16 lg:py-12">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 sm:gap-10 md:grid-cols-2 md:gap-8 lg:gap-12">
+      <section className="flex flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-10 md:px-8 md:py-10 lg:px-16 lg:py-12">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 sm:gap-10 md:grid-cols-2 md:gap-8 lg:gap-12">
           <div className="mx-auto w-full max-w-xl overflow-hidden rounded-2xl bg-gray-100">
             <Image
               src={product.image}
