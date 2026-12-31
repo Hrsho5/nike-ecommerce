@@ -1,4 +1,6 @@
+
 import { NextRequest, NextResponse } from "next/server";
+import { isValidRequestOrigin } from "@/lib/requestOrigin";
 import { requireAdmin } from "@/lib/adminAuth";
 import { getSessionToken } from "@/lib/sessionAuth";
 import { connectDB } from "@/lib/db";
@@ -15,12 +17,6 @@ const NO_STORE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate",
 };
 
-function isValidOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get("origin");
-
-  return Boolean(origin && origin === request.nextUrl.origin);
-}
-
 function isValidBody(
   body: unknown
 ): body is Record<string, unknown> {
@@ -31,21 +27,28 @@ function isValidBody(
   );
 }
 
+function errorResponse(message: string, status: number) {
+  return NextResponse.json(
+    {
+      success: false,
+      message,
+    },
+    {
+      status,
+      headers: NO_STORE_HEADERS,
+    }
+  );
+}
+
 export async function GET(request: NextRequest) {
   try {
     const token = getSessionToken(request);
     const auth = await requireAdmin(token);
 
     if (auth.response) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Admin authentication required.",
-        },
-        {
-          status: auth.response.status,
-          headers: NO_STORE_HEADERS,
-        }
+      return errorResponse(
+        "Admin authentication required.",
+        auth.response.status
       );
     }
 
@@ -62,37 +65,27 @@ export async function GET(request: NextRequest) {
         orders,
       },
       {
+        status: 200,
         headers: NO_STORE_HEADERS,
       }
     );
   } catch (error) {
     console.error("Admin Orders GET Error:", error);
 
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Unable to fetch orders.",
-      },
-      {
-        status: 500,
-        headers: NO_STORE_HEADERS,
-      }
+    return errorResponse(
+      "Unable to fetch orders.",
+      500
     );
   }
 }
 
 export async function PATCH(request: NextRequest) {
   try {
-    if (!isValidOrigin(request)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid request origin.",
-        },
-        {
-          status: 403,
-          headers: NO_STORE_HEADERS,
-        }
+    // Prevent cross-origin order modifications.
+    if (!isValidRequestOrigin(request)) {
+      return errorResponse(
+        "Invalid request origin.",
+        403
       );
     }
 
@@ -100,30 +93,19 @@ export async function PATCH(request: NextRequest) {
     const auth = await requireAdmin(token);
 
     if (auth.response) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Admin authentication required.",
-        },
-        {
-          status: auth.response.status,
-          headers: NO_STORE_HEADERS,
-        }
+      return errorResponse(
+        "Admin authentication required.",
+        auth.response.status
       );
     }
 
-    const body: unknown = await request.json();
+    // Safely parse the request body.
+    const body: unknown = await request.json().catch(() => null);
 
     if (!isValidBody(body)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid request body.",
-        },
-        {
-          status: 400,
-          headers: NO_STORE_HEADERS,
-        }
+      return errorResponse(
+        "Invalid request body.",
+        400
       );
     }
 
@@ -138,28 +120,23 @@ export async function PATCH(request: NextRequest) {
         : "";
 
     if (!orderId || !status) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Order ID and status are required.",
-        },
-        {
-          status: 400,
-          headers: NO_STORE_HEADERS,
-        }
+      return errorResponse(
+        "Order ID and status are required.",
+        400
+      );
+    }
+
+    if (orderId.length > 100) {
+      return errorResponse(
+        "Invalid order ID.",
+        400
       );
     }
 
     if (!ALLOWED_STATUSES.includes(status)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid order status.",
-        },
-        {
-          status: 400,
-          headers: NO_STORE_HEADERS,
-        }
+      return errorResponse(
+        "Invalid order status.",
+        400
       );
     }
 
@@ -167,7 +144,11 @@ export async function PATCH(request: NextRequest) {
 
     const updatedOrder = await Order.findOneAndUpdate(
       { orderId },
-      { $set: { status } },
+      {
+        $set: {
+          status,
+        },
+      },
       {
         new: true,
         runValidators: true,
@@ -175,15 +156,9 @@ export async function PATCH(request: NextRequest) {
     ).lean();
 
     if (!updatedOrder) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Order not found.",
-        },
-        {
-          status: 404,
-          headers: NO_STORE_HEADERS,
-        }
+      return errorResponse(
+        "Order not found.",
+        404
       );
     }
 
@@ -194,21 +169,16 @@ export async function PATCH(request: NextRequest) {
         order: updatedOrder,
       },
       {
+        status: 200,
         headers: NO_STORE_HEADERS,
       }
     );
   } catch (error) {
     console.error("Admin Orders PATCH Error:", error);
 
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Unable to update order status.",
-      },
-      {
-        status: 500,
-        headers: NO_STORE_HEADERS,
-      }
+    return errorResponse(
+      "Unable to update order status.",
+      500
     );
   }
 }

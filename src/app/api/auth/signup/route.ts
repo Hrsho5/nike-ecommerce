@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
+import { isValidRequestOrigin } from "@/lib/requestOrigin";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
@@ -12,21 +13,45 @@ import {
 
 export async function POST(request: NextRequest) {
   try {
-    // Validate the request origin.
-    const origin = request.headers.get("origin");
-
-    if (!origin || origin !== request.nextUrl.origin) {
+    // Reject requests originating from another website.
+    if (!isValidRequestOrigin(request)) {
       return NextResponse.json(
         {
           success: false,
           message: "Invalid request origin.",
         },
-        { status: 403 }
+        {
+          status: 403,
+          headers: { "Cache-Control": "no-store" },
+        }
       );
     }
 
-    const body = await request.json();
-    const { name, email, password } = body;
+    // Safely parse the request body.
+    const body: unknown = await request.json().catch(() => null);
+
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid request body.",
+        },
+        {
+          status: 400,
+          headers: { "Cache-Control": "no-store" },
+        }
+      );
+    }
+
+    const { name, email, password } = body as {
+      name?: unknown;
+      email?: unknown;
+      password?: unknown;
+    };
 
     if (!name || !email || !password) {
       return NextResponse.json(
@@ -34,7 +59,10 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "All fields are required.",
         },
-        { status: 400 }
+        {
+          status: 400,
+          headers: { "Cache-Control": "no-store" },
+        }
       );
     }
 
@@ -48,7 +76,10 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "Invalid input.",
         },
-        { status: 400 }
+        {
+          status: 400,
+          headers: { "Cache-Control": "no-store" },
+        }
       );
     }
 
@@ -61,7 +92,10 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "Name must contain at least 2 characters.",
         },
-        { status: 400 }
+        {
+          status: 400,
+          headers: { "Cache-Control": "no-store" },
+        }
       );
     }
 
@@ -70,9 +104,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          message: "Only valid Gmail addresses ending in @gmail.com are allowed.",
+          message:
+            "Only valid Gmail addresses ending in @gmail.com are allowed.",
         },
-        { status: 400 }
+        {
+          status: 400,
+          headers: { "Cache-Control": "no-store" },
+        }
       );
     }
 
@@ -82,7 +120,10 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "Password must contain 8 to 128 characters.",
         },
-        { status: 400 }
+        {
+          status: 400,
+          headers: { "Cache-Control": "no-store" },
+        }
       );
     }
 
@@ -98,7 +139,10 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "An account with this email already exists.",
         },
-        { status: 409 }
+        {
+          status: 409,
+          headers: { "Cache-Control": "no-store" },
+        }
       );
     }
 
@@ -158,7 +202,10 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "An account with this email already exists.",
         },
-        { status: 409 }
+        {
+          status: 409,
+          headers: { "Cache-Control": "no-store" },
+        }
       );
     }
 
@@ -169,7 +216,10 @@ export async function POST(request: NextRequest) {
         success: false,
         message: "Something went wrong. Please try again.",
       },
-      { status: 500 }
+      {
+        status: 500,
+        headers: { "Cache-Control": "no-store" },
+      }
     );
   }
 }

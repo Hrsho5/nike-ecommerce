@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
+import { isValidRequestOrigin } from "@/lib/requestOrigin";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import {
@@ -12,16 +13,19 @@ import Session from "@/models/Session";
 
 export async function POST(request: NextRequest) {
   try {
-    // Prevent cross-origin password-change requests.
-    const origin = request.headers.get("origin");
-
-    if (!origin || origin !== request.nextUrl.origin) {
+    // Prevent cross-origin password changes.
+    if (!isValidRequestOrigin(request)) {
       return NextResponse.json(
         {
           success: false,
           message: "Invalid request origin.",
         },
-        { status: 403 }
+        {
+          status: 403,
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
       );
     }
 
@@ -35,15 +39,43 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "Please log in first.",
         },
-        { status: 401 }
+        {
+          status: 401,
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
       );
 
-      clearSessionCookie(response);
-      return response;
+      return clearSessionCookie(response);
     }
 
-    const body = await request.json();
-    const { currentPassword, newPassword } = body;
+    // Safely parse the request body.
+    const body: unknown = await request.json().catch(() => null);
+
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid request body.",
+        },
+        {
+          status: 400,
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
+      );
+    }
+
+    const { currentPassword, newPassword } = body as {
+      currentPassword?: unknown;
+      newPassword?: unknown;
+    };
 
     // Validate the supplied passwords.
     if (
@@ -57,27 +89,31 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "Please provide both passwords.",
         },
-        { status: 400 }
+        {
+          status: 400,
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
       );
     }
 
-    if (newPassword.length < 8) {
+    if (
+      currentPassword.length > 128 ||
+      newPassword.length < 8 ||
+      newPassword.length > 128
+    ) {
       return NextResponse.json(
         {
           success: false,
-          message: "New password must be at least 8 characters long.",
+          message: "Password must contain 8 to 128 characters.",
         },
-        { status: 400 }
-      );
-    }
-
-    if (newPassword.length > 128) {
-      return NextResponse.json(
         {
-          success: false,
-          message: "New password must not exceed 128 characters.",
-        },
-        { status: 400 }
+          status: 400,
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
       );
     }
 
@@ -91,11 +127,15 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "User account not found.",
         },
-        { status: 404 }
+        {
+          status: 404,
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
       );
 
-      clearSessionCookie(response);
-      return response;
+      return clearSessionCookie(response);
     }
 
     // Verify the current password.
@@ -110,7 +150,12 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "Current password is incorrect.",
         },
-        { status: 400 }
+        {
+          status: 400,
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
       );
     }
 
@@ -124,9 +169,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          message: "New password must be different from your current password.",
+          message:
+            "New password must be different from your current password.",
         },
-        { status: 400 }
+        {
+          status: 400,
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
       );
     }
 
@@ -134,8 +185,9 @@ export async function POST(request: NextRequest) {
     const newPasswordHash = await bcrypt.hash(newPassword, 12);
 
     // Revoke every active session belonging to this account.
-    // If the password update subsequently fails, the account
-    // remains secure, although the user will need to log in again.
+    // This intentionally happens before saving the new password.
+    // If saving fails, the user must log in again, but old sessions
+    // cannot remain active with potentially compromised credentials.
     await Session.deleteMany({
       userId: user._id,
     });
@@ -158,9 +210,7 @@ export async function POST(request: NextRequest) {
       }
     );
 
-    clearSessionCookie(response);
-
-    return response;
+    return clearSessionCookie(response);
   } catch (error) {
     console.error("Change password API error:", error);
 
@@ -169,7 +219,12 @@ export async function POST(request: NextRequest) {
         success: false,
         message: "Unable to change password. Please try again.",
       },
-      { status: 500 }
+      {
+        status: 500,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
     );
   }
 }

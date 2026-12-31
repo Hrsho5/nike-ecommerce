@@ -27,9 +27,7 @@ export async function GET(request: NextRequest) {
       );
 
       // Remove an invalid or expired cookie.
-      clearSessionCookie(response);
-
-      return response;
+      return clearSessionCookie(response);
     }
 
     return NextResponse.json(
@@ -38,6 +36,7 @@ export async function GET(request: NextRequest) {
         user,
       },
       {
+        status: 200,
         headers: {
           "Cache-Control": "no-store",
         },
@@ -51,7 +50,12 @@ export async function GET(request: NextRequest) {
         success: false,
         message: "Unable to verify your session.",
       },
-      { status: 500 }
+      {
+        status: 500,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
     );
   }
 }

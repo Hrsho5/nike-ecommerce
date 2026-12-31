@@ -5,11 +5,8 @@ import { connectDB } from "@/lib/db";
 import Session from "@/models/Session";
 import User from "@/models/User";
 
-const ABSOLUTE_SESSION_DURATION =
-  30 * 24 * 60 * 60 * 1000;
-
-const INACTIVITY_SESSION_DURATION =
-  7 * 24 * 60 * 60 * 1000;
+const ABSOLUTE_SESSION_DURATION = 30 * 24 * 60 * 60 * 1000;
+const INACTIVITY_SESSION_DURATION = 7 * 24 * 60 * 60 * 1000;
 
 export const SESSION_COOKIE_NAME = "nike_session";
 
@@ -17,18 +14,12 @@ export function hashSessionToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function getSessionExpiry(
-  now: Date,
-  absoluteExpiresAt: Date
-) {
+function getSessionExpiry(now: Date, absoluteExpiresAt: Date) {
   const inactivityExpiry =
     now.getTime() + INACTIVITY_SESSION_DURATION;
 
   return new Date(
-    Math.min(
-      inactivityExpiry,
-      absoluteExpiresAt.getTime()
-    )
+    Math.min(inactivityExpiry, absoluteExpiresAt.getTime())
   );
 }
 
@@ -36,18 +27,13 @@ export async function createSession(userId: string) {
   await connectDB();
 
   const now = new Date();
-
-  // Generate a cryptographically secure session credential.
   const token = randomBytes(32).toString("hex");
 
   const absoluteExpiresAt = new Date(
     now.getTime() + ABSOLUTE_SESSION_DURATION
   );
 
-  const expiresAt = getSessionExpiry(
-    now,
-    absoluteExpiresAt
-  );
+  const expiresAt = getSessionExpiry(now, absoluteExpiresAt);
 
   await Session.create({
     tokenHash: hashSessionToken(token),
@@ -63,9 +49,7 @@ export async function createSession(userId: string) {
   };
 }
 
-export async function getSessionUser(
-  token: string | undefined
-) {
+export async function getSessionUser(token: string | undefined) {
   if (!token) return null;
 
   await connectDB();
@@ -98,17 +82,13 @@ export async function getSessionUser(
 
   if (!session) return null;
 
-  // Never allow the inactivity expiry to exceed
-  // the session's absolute expiry.
+  // Never allow inactivity expiry to exceed absolute expiry.
   const correctExpiry = getSessionExpiry(
     now,
     session.absoluteExpiresAt
   );
 
-  if (
-    session.expiresAt.getTime() !==
-    correctExpiry.getTime()
-  ) {
+  if (session.expiresAt.getTime() !== correctExpiry.getTime()) {
     session.expiresAt = correctExpiry;
     await session.save();
   }
@@ -133,8 +113,7 @@ export async function getSessionUser(
 // Read the shared HttpOnly cookie instead of a Bearer token.
 export function getSessionToken(request: NextRequest) {
   return (
-    request.cookies.get(SESSION_COOKIE_NAME)?.value ||
-    undefined
+    request.cookies.get(SESSION_COOKIE_NAME)?.value || undefined
   );
 }
 
@@ -146,9 +125,7 @@ export function setSessionCookie(
 ) {
   const maxAge = Math.max(
     0,
-    Math.floor(
-      (expiresAt.getTime() - Date.now()) / 1000
-    )
+    Math.floor((expiresAt.getTime() - Date.now()) / 1000)
   );
 
   response.cookies.set(SESSION_COOKIE_NAME, token, {
@@ -164,9 +141,7 @@ export function setSessionCookie(
 }
 
 // Clear the shared browser session cookie.
-export function clearSessionCookie(
-  response: NextResponse
-) {
+export function clearSessionCookie(response: NextResponse) {
   response.cookies.set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -179,9 +154,7 @@ export function clearSessionCookie(
   return response;
 }
 
-export async function revokeSession(
-  token: string | undefined
-) {
+export async function revokeSession(token: string | undefined) {
   if (!token) return;
 
   await connectDB();

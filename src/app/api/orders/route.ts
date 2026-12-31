@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
+import { isValidRequestOrigin } from "@/lib/requestOrigin";
 import { connectDB } from "@/lib/db";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
@@ -7,6 +8,10 @@ import {
   getSessionToken,
   getSessionUser,
 } from "@/lib/sessionAuth";
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+};
 
 interface ValidatedCartItem {
   productId: number;
@@ -23,6 +28,22 @@ interface OrderItem {
   quantity: number;
 }
 
+function errorResponse(
+  message: string,
+  status: number
+) {
+  return NextResponse.json(
+    {
+      success: false,
+      message,
+    },
+    {
+      status,
+      headers: NO_STORE_HEADERS,
+    }
+  );
+}
+
 export async function POST(request: NextRequest) {
   const reservedProducts: {
     id: number;
@@ -31,7 +52,8 @@ export async function POST(request: NextRequest) {
 
   const restoreStock = async () => {
     while (reservedProducts.length > 0) {
-      const item = reservedProducts[reservedProducts.length - 1];
+      const item =
+        reservedProducts[reservedProducts.length - 1];
 
       const result = await Product.updateOne(
         { id: item.id },
@@ -49,20 +71,9 @@ export async function POST(request: NextRequest) {
   };
 
   try {
-    // Validate the request origin to protect cookie-authenticated orders.
-    const origin = request.headers.get("origin");
-
-    if (!origin || origin !== request.nextUrl.origin) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid request origin.",
-        },
-        {
-          status: 403,
-          headers: { "Cache-Control": "no-store" },
-        }
-      );
+    // Prevent cross-origin order creation.
+    if (!isValidRequestOrigin(request)) {
+      return errorResponse("Invalid request origin.", 403);
     }
 
     // Verify the current browser session.
@@ -70,33 +81,28 @@ export async function POST(request: NextRequest) {
     const user = await getSessionUser(token);
 
     if (!user) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Please login before placing an order.",
-        },
-        {
-          status: 401,
-          headers: { "Cache-Control": "no-store" },
-        }
+      return errorResponse(
+        "Please login before placing an order.",
+        401
       );
     }
 
     await connectDB();
 
-    const body = await request.json();
+    // Safely parse the request body.
+    const body: unknown = await request.json().catch(() => null);
 
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid order details.",
-        },
-        { status: 400 }
-      );
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
+      return errorResponse("Invalid order details.", 400);
     }
 
-    const { customer, items } = body;
+    const requestBody = body as Record<string, unknown>;
+    const customer = requestBody.customer;
+    const items = requestBody.items;
 
     if (
       !customer ||
@@ -105,14 +111,21 @@ export async function POST(request: NextRequest) {
       !Array.isArray(items) ||
       items.length === 0
     ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Customer details and cart items are required.",
-        },
-        { status: 400 }
+      return errorResponse(
+        "Customer details and cart items are required.",
+        400
       );
     }
+
+    if (items.length > 100) {
+      return errorResponse(
+        "Your order contains too many items.",
+        400
+      );
+    }
+
+    const customerDetails =
+      customer as Record<string, unknown>;
 
     const requiredFields = [
       "phone",
@@ -122,19 +135,22 @@ export async function POST(request: NextRequest) {
       "pincode",
     ];
 
-    const missingField = requiredFields.some(
-      (field) =>
-        typeof customer[field] !== "string" ||
-        !customer[field].trim()
+    const invalidCustomerDetails = requiredFields.some(
+      (field) => {
+        const value = customerDetails[field];
+
+        return (
+          typeof value !== "string" ||
+          !value.trim() ||
+          value.length > 250
+        );
+      }
     );
 
-    if (missingField) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Please provide all customer details.",
-        },
-        { status: 400 }
+    if (invalidCustomerDetails) {
+      return errorResponse(
+        "Please provide valid customer details.",
+        400
       );
     }
 
@@ -143,53 +159,48 @@ export async function POST(request: NextRequest) {
     const totalQuantityByProduct = new Map<number, number>();
 
     for (const item of items) {
-      if (!item || typeof item !== "object" || Array.isArray(item)) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: "Invalid cart item.",
-          },
-          { status: 400 }
-        );
+      if (
+        !item ||
+        typeof item !== "object" ||
+        Array.isArray(item)
+      ) {
+        return errorResponse("Invalid cart item.", 400);
       }
 
-      const productId = Number(item.id);
-      const quantity = Number(item.quantity);
+      const cartItem = item as Record<string, unknown>;
+
+      const productId = Number(cartItem.id);
+      const quantity = Number(cartItem.quantity);
 
       if (
         !Number.isSafeInteger(productId) ||
+        productId <= 0 ||
         !Number.isSafeInteger(quantity) ||
         quantity < 1 ||
-        typeof item.size !== "string" ||
-        !item.size.trim()
+        quantity > 100 ||
+        typeof cartItem.size !== "string" ||
+        !cartItem.size.trim() ||
+        cartItem.size.length > 30
       ) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: "Invalid cart item.",
-          },
-          { status: 400 }
-        );
+        return errorResponse("Invalid cart item.", 400);
       }
 
       validatedItems.push({
         productId,
         quantity,
-        size: item.size.trim(),
+        size: cartItem.size.trim(),
       });
 
       const previousQuantity =
         totalQuantityByProduct.get(productId) || 0;
 
-      const combinedQuantity = previousQuantity + quantity;
+      const combinedQuantity =
+        previousQuantity + quantity;
 
       if (!Number.isSafeInteger(combinedQuantity)) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: "Invalid cart quantity.",
-          },
-          { status: 400 }
+        return errorResponse(
+          "Invalid cart quantity.",
+          400
         );
       }
 
@@ -200,7 +211,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Fetch each distinct product once.
-    const productIds = Array.from(totalQuantityByProduct.keys());
+    const productIds = Array.from(
+      totalQuantityByProduct.keys()
+    );
 
     const products = await Product.find({
       id: { $in: productIds },
@@ -211,43 +224,37 @@ export async function POST(request: NextRequest) {
     );
 
     // Validate requested quantity against current stock.
-    for (const [productId, totalQuantity] of totalQuantityByProduct) {
+    for (const [
+      productId,
+      totalQuantity,
+    ] of totalQuantityByProduct) {
       const product = productById.get(productId);
 
       if (!product) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: `Product ${productId} was not found.`,
-          },
-          { status: 404 }
+        return errorResponse(
+          `Product ${productId} was not found.`,
+          404
         );
       }
 
       const availableStock = product.stock ?? 0;
 
       if (availableStock <= 0) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: `${product.name} is out of stock. Please remove it from your cart.`,
-          },
-          { status: 409 }
+        return errorResponse(
+          `${product.name} is out of stock. Please remove it from your cart.`,
+          409
         );
       }
 
       if (totalQuantity > availableStock) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: `Only ${availableStock} units of ${product.name} are available. Please update your cart quantity.`,
-          },
-          { status: 409 }
+        return errorResponse(
+          `Only ${availableStock} units of ${product.name} are available. Please update your cart quantity.`,
+          409
         );
       }
     }
 
-    // Build order items using product information from MongoDB.
+    // Build order items using trusted product information from MongoDB.
     const orderItems: OrderItem[] = [];
     let subtotal = 0;
 
@@ -264,8 +271,13 @@ export async function POST(request: NextRequest) {
         product.price.replace(/[₹,]/g, "")
       );
 
-      if (!Number.isFinite(numericPrice) || numericPrice < 0) {
-        throw new Error("Invalid product price in database.");
+      if (
+        !Number.isFinite(numericPrice) ||
+        numericPrice < 0
+      ) {
+        throw new Error(
+          "Invalid product price in database."
+        );
       }
 
       subtotal += numericPrice * item.quantity;
@@ -285,7 +297,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Atomically reserve stock once per distinct product.
-    for (const [productId, totalQuantity] of totalQuantityByProduct) {
+    for (const [
+      productId,
+      totalQuantity,
+    ] of totalQuantityByProduct) {
       const product = productById.get(productId);
 
       if (!product) {
@@ -294,20 +309,24 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const updatedProduct = await Product.findOneAndUpdate(
-        {
-          id: productId,
-          stock: { $gte: totalQuantity },
-        },
-        {
-          $inc: { stock: -totalQuantity },
-        },
-        {
-          new: true,
-        }
-      );
+      const updatedProduct =
+        await Product.findOneAndUpdate(
+          {
+            id: productId,
+            stock: { $gte: totalQuantity },
+          },
+          {
+            $inc: {
+              stock: -totalQuantity,
+            },
+          },
+          {
+            new: true,
+          }
+        );
 
       if (!updatedProduct) {
+        // Restore any stock already reserved.
         await restoreStock();
 
         const latestProduct = await Product.findOne({
@@ -316,18 +335,11 @@ export async function POST(request: NextRequest) {
 
         const availableStock = latestProduct?.stock ?? 0;
 
-        return NextResponse.json(
-          {
-            success: false,
-            message:
-              availableStock <= 0
-                ? `${product.name} is now out of stock. Please remove it from your cart.`
-                : `Only ${availableStock} units of ${product.name} are currently available. Please update your cart.`,
-          },
-          {
-            status: 409,
-            headers: { "Cache-Control": "no-store" },
-          }
+        return errorResponse(
+          availableStock <= 0
+            ? `${product.name} is now out of stock. Please remove it from your cart.`
+            : `Only ${availableStock} units of ${product.name} are currently available. Please update your cart.`,
+          409
         );
       }
 
@@ -349,11 +361,11 @@ export async function POST(request: NextRequest) {
       customer: {
         name: user.name,
         email: user.email,
-        phone: customer.phone.trim(),
-        address: customer.address.trim(),
-        city: customer.city.trim(),
-        state: customer.state.trim(),
-        pincode: customer.pincode.trim(),
+        phone: (customerDetails.phone as string).trim(),
+        address: (customerDetails.address as string).trim(),
+        city: (customerDetails.city as string).trim(),
+        state: (customerDetails.state as string).trim(),
+        pincode: (customerDetails.pincode as string).trim(),
       },
 
       items: orderItems,
@@ -382,7 +394,7 @@ export async function POST(request: NextRequest) {
       },
       {
         status: 201,
-        headers: { "Cache-Control": "no-store" },
+        headers: NO_STORE_HEADERS,
       }
     );
   } catch (error) {
@@ -400,12 +412,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Failed to place your order.",
-      },
-      { status: 500 }
+    return errorResponse(
+      "Failed to place your order.",
+      500
     );
   }
 }

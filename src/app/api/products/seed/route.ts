@@ -1,4 +1,6 @@
+
 import { NextRequest, NextResponse } from "next/server";
+import { isValidRequestOrigin } from "@/lib/requestOrigin";
 import { connectDB } from "@/lib/db";
 import Product from "@/models/Product";
 import { requireAdmin } from "@/lib/adminAuth";
@@ -88,34 +90,32 @@ const products = [
   },
 ];
 
+function errorResponse(message: string, status: number) {
+  return NextResponse.json(
+    {
+      success: false,
+      message,
+    },
+    {
+      status,
+      headers: NO_STORE_HEADERS,
+    }
+  );
+}
+
 export async function POST(request: NextRequest) {
   try {
     if (process.env.NODE_ENV !== "development") {
-      return NextResponse.json(
-        {
-          success: false,
-          message:
-            "This route is only available in development.",
-        },
-        {
-          status: 403,
-          headers: NO_STORE_HEADERS,
-        }
+      return errorResponse(
+        "This route is only available in development.",
+        403
       );
     }
 
-    const origin = request.headers.get("origin");
-
-    if (!origin || origin !== request.nextUrl.origin) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid request origin.",
-        },
-        {
-          status: 403,
-          headers: NO_STORE_HEADERS,
-        }
+    if (!isValidRequestOrigin(request)) {
+      return errorResponse(
+        "Invalid request origin.",
+        403
       );
     }
 
@@ -123,15 +123,9 @@ export async function POST(request: NextRequest) {
     const auth = await requireAdmin(token);
 
     if (auth.response) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Admin authentication required.",
-        },
-        {
-          status: auth.response.status,
-          headers: NO_STORE_HEADERS,
-        }
+      return errorResponse(
+        "Admin authentication required.",
+        auth.response.status
       );
     }
 
@@ -141,26 +135,20 @@ export async function POST(request: NextRequest) {
       await Product.countDocuments();
 
     if (existingProducts > 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          message:
-            "Products already exist in the database.",
-        },
-        {
-          status: 409,
-          headers: NO_STORE_HEADERS,
-        }
+      return errorResponse(
+        "Products already exist in the database.",
+        409
       );
     }
 
-    await Product.insertMany(products);
+    await Product.insertMany(products, {
+      ordered: true,
+    });
 
     return NextResponse.json(
       {
         success: true,
-        message:
-          "Products successfully added to MongoDB!",
+        message: "Products successfully added to MongoDB!",
         count: products.length,
       },
       {
@@ -171,15 +159,9 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Product seeding error:", error);
 
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Failed to add products to database.",
-      },
-      {
-        status: 500,
-        headers: NO_STORE_HEADERS,
-      }
+    return errorResponse(
+      "Failed to add products to database.",
+      500
     );
   }
 }

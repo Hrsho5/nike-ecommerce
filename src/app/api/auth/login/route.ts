@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
+import { isValidRequestOrigin } from "@/lib/requestOrigin";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
@@ -10,44 +11,6 @@ import {
   setSessionCookie,
 } from "@/lib/sessionAuth";
 
-function isValidRequestOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get("origin");
-
-  if (!origin) {
-    return false;
-  }
-
-  try {
-    // Use the public host and protocol forwarded by the hosting proxy.
-    const forwardedHost = request.headers
-      .get("x-forwarded-host")
-      ?.split(",")[0]
-      .trim();
-
-    const host =
-      forwardedHost || request.headers.get("host");
-
-    const forwardedProtocol = request.headers
-      .get("x-forwarded-proto")
-      ?.split(",")[0]
-      .trim();
-
-    const protocol =
-      forwardedProtocol || request.nextUrl.protocol.replace(":", "");
-
-    if (!host || !protocol) {
-      return false;
-    }
-
-    const expectedOrigin = new URL(`${protocol}://${host}`).origin;
-    const requestOrigin = new URL(origin).origin;
-
-    return requestOrigin === expectedOrigin;
-  } catch {
-    return false;
-  }
-}
-
 export async function POST(request: NextRequest) {
   try {
     // Reject requests originating from another website.
@@ -57,13 +20,37 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "Invalid request origin.",
         },
-        { status: 403 }
+        {
+          status: 403,
+          headers: { "Cache-Control": "no-store" },
+        }
       );
     }
 
-    const body = await request.json();
+    // Safely parse the request body.
+    const body: unknown = await request.json().catch(() => null);
 
-    const { email, password } = body;
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid request body.",
+        },
+        {
+          status: 400,
+          headers: { "Cache-Control": "no-store" },
+        }
+      );
+    }
+
+    const { email, password } = body as {
+      email?: unknown;
+      password?: unknown;
+    };
 
     if (!email || !password) {
       return NextResponse.json(
@@ -115,7 +102,10 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "Invalid email or password.",
         },
-        { status: 401 }
+        {
+          status: 401,
+          headers: { "Cache-Control": "no-store" },
+        }
       );
     }
 
@@ -131,7 +121,10 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "Invalid email or password.",
         },
-        { status: 401 }
+        {
+          status: 401,
+          headers: { "Cache-Control": "no-store" },
+        }
       );
     }
 
@@ -178,7 +171,12 @@ export async function POST(request: NextRequest) {
         success: false,
         message: "Something went wrong. Please try again.",
       },
-      { status: 500 }
+      {
+        status: 500,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
     );
   }
 }
