@@ -10,12 +10,48 @@ import {
   setSessionCookie,
 } from "@/lib/sessionAuth";
 
+function isValidRequestOrigin(request: NextRequest): boolean {
+  const origin = request.headers.get("origin");
+
+  if (!origin) {
+    return false;
+  }
+
+  try {
+    // Use the public host and protocol forwarded by the hosting proxy.
+    const forwardedHost = request.headers
+      .get("x-forwarded-host")
+      ?.split(",")[0]
+      .trim();
+
+    const host =
+      forwardedHost || request.headers.get("host");
+
+    const forwardedProtocol = request.headers
+      .get("x-forwarded-proto")
+      ?.split(",")[0]
+      .trim();
+
+    const protocol =
+      forwardedProtocol || request.nextUrl.protocol.replace(":", "");
+
+    if (!host || !protocol) {
+      return false;
+    }
+
+    const expectedOrigin = new URL(`${protocol}://${host}`).origin;
+    const requestOrigin = new URL(origin).origin;
+
+    return requestOrigin === expectedOrigin;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     // Reject requests originating from another website.
-    const origin = request.headers.get("origin");
-
-    if (!origin || origin !== request.nextUrl.origin) {
+    if (!isValidRequestOrigin(request)) {
       return NextResponse.json(
         {
           success: false,
