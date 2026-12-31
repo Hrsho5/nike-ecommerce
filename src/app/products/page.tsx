@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
@@ -93,7 +94,7 @@ function ProductsContent() {
     return () => controller.abort();
   }, []);
 
-  // Navbar URL is the source of truth for category selection.
+  // Read the selected category from the URL.
   const validCategories = ["Men", "Women", "Kids", "New"];
 
   const selectedCategory = validCategories.includes(urlCategory || "")
@@ -125,16 +126,13 @@ function ProductsContent() {
 
     const matchesCategory =
       selectedCategory === "All" ||
-      selectedCategory === "New" ||
-      product.category.toLowerCase().startsWith(
-        selectedCategory.toLowerCase()
-      );
+      (selectedCategory === "New"
+        ? product.productCollection?.trim().toLowerCase() === "new"
+        : product.category.toLowerCase().startsWith(
+            selectedCategory.toLowerCase()
+          ));
 
-    const matchesNew =
-      selectedCategory !== "New" ||
-      product.productCollection?.toLowerCase() === "new";
-
-    return matchesSearch && matchesCategory && matchesNew;
+    return matchesSearch && matchesCategory;
   });
 
   const pageTitle =
