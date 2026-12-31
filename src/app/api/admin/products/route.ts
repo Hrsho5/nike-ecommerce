@@ -1,3 +1,4 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Product from "@/models/Product";
@@ -119,7 +120,7 @@ export async function POST(request: NextRequest) {
       price,
       image,
       description,
-      collection,
+      productCollection,
       stock = 0,
     } = body;
 
@@ -181,14 +182,12 @@ export async function POST(request: NextRequest) {
         typeof description === "string"
           ? description.trim()
           : "",
-      collection:
-        typeof collection === "string"
-          ? collection.trim()
+      productCollection:
+        typeof productCollection === "string"
+          ? productCollection.trim()
           : "",
       stock,
     });
-
-    console.log("CREATED PRODUCT:", product.toObject());
 
     return NextResponse.json(
       {
@@ -260,7 +259,7 @@ export async function PUT(request: NextRequest) {
       price,
       image,
       description,
-      collection,
+      productCollection,
       stock,
     } = body;
 
@@ -304,9 +303,9 @@ export async function PUT(request: NextRequest) {
         typeof description === "string"
           ? description.trim()
           : "",
-      collection:
-        typeof collection === "string"
-          ? collection.trim()
+      productCollection:
+        typeof productCollection === "string"
+          ? productCollection.trim()
           : "",
       stock,
     };

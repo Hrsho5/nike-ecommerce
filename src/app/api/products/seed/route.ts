@@ -18,7 +18,7 @@ const products = [
       "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800",
     description:
       "Comfortable everyday sneakers with a modern design.",
-    collection: "Popular",
+    productCollection: "Popular",
   },
   {
     id: 2,
@@ -29,7 +29,7 @@ const products = [
       "https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?w=800",
     description:
       "Classic sneakers with timeless streetwear style.",
-    collection: "Popular",
+    productCollection: "Popular",
   },
   {
     id: 3,
@@ -40,7 +40,7 @@ const products = [
       "https://images.unsplash.com/photo-1495555961986-6d4c1ecb7be3?w=800",
     description:
       "Lightweight running shoes designed for everyday comfort.",
-    collection: "New",
+    productCollection: "New",
   },
   {
     id: 4,
@@ -51,7 +51,7 @@ const products = [
       "https://images.unsplash.com/photo-1552346154-21d32810aba3?w=800",
     description:
       "Versatile sneakers for sports and casual wear.",
-    collection: "New",
+    productCollection: "New",
   },
   {
     id: 5,
@@ -62,7 +62,7 @@ const products = [
       "https://images.unsplash.com/photo-1514989940723-e8e51635b782?w=800",
     description:
       "Comfortable everyday footwear for kids.",
-    collection: "Kids",
+    productCollection: "Kids",
   },
   {
     id: 6,
@@ -73,7 +73,7 @@ const products = [
       "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800",
     description:
       "Classic court-inspired sneakers for kids.",
-    collection: "Kids",
+    productCollection: "Kids",
   },
   {
     id: 7,
@@ -84,7 +84,7 @@ const products = [
       "https://images.unsplash.com/photo-1508609349937-5ec4ae374ebf?w=800",
     description:
       "Flexible and comfortable shoes for active kids.",
-    collection: "Kids",
+    productCollection: "Kids",
   },
 ];
 

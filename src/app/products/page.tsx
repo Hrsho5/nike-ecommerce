@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
@@ -13,7 +12,7 @@ interface Product {
   category: string;
   price: string;
   image: string;
-  collection?: string;
+  productCollection?: string;
   description?: string;
   stock: number;
 }
@@ -122,7 +121,7 @@ function ProductsContent() {
       !normalizedSearch ||
       product.name.toLowerCase().includes(normalizedSearch) ||
       product.category.toLowerCase().includes(normalizedSearch) ||
-      product.collection?.toLowerCase().includes(normalizedSearch);
+      product.productCollection?.toLowerCase().includes(normalizedSearch);
 
     const matchesCategory =
       selectedCategory === "All" ||
@@ -133,7 +132,7 @@ function ProductsContent() {
 
     const matchesNew =
       selectedCategory !== "New" ||
-      product.collection?.toLowerCase() === "new";
+      product.productCollection?.toLowerCase() === "new";
 
     return matchesSearch && matchesCategory && matchesNew;
   });

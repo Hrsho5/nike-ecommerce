@@ -19,7 +19,7 @@ interface Product {
   price: string;
   image: string;
   description?: string;
-  collection?: string;
+  productCollection?: string;
   stock: number;
 }
 
@@ -30,7 +30,7 @@ interface ProductForm {
   price: string;
   image: string;
   description: string;
-  collection: string;
+  productCollection: string;
   stock: string;
 }
 
@@ -41,7 +41,7 @@ const initialForm: ProductForm = {
   price: "",
   image: "",
   description: "",
-  collection: "",
+  productCollection: "",
   stock: "0",
 };
 
@@ -167,7 +167,7 @@ export default function AdminProductsPage() {
       price: String(product.price),
       image: product.image,
       description: product.description || "",
-      collection: product.collection || "",
+      productCollection: product.productCollection || "",
       stock: String(product.stock ?? 0),
     });
 
@@ -502,8 +502,8 @@ export default function AdminProductsPage() {
                 <label className={labelClass}>Collection</label>
                 <input
                   type="text"
-                  name="collection"
-                  value={form.collection}
+                  name="productCollection"
+                  value={form.productCollection}
                   onChange={handleChange}
                   className={inputClass}
                   placeholder="Air Max, Jordan, Running..."

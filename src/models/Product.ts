@@ -8,7 +8,7 @@ export interface IProduct {
   price: string;
   image: string;
   description?: string;
-  collection?: string;
+  productCollection?: string;
   stock: number;
 }
 
@@ -38,7 +38,7 @@ const ProductSchema = new Schema<IProduct>(
     description: {
       type: String,
     },
-    collection: {
+    productCollection: {
       type: String,
     },
     stock: {

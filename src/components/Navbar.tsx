@@ -23,7 +23,7 @@ interface SearchProduct {
   name: string;
   category: string;
   price: string | number;
-  collection?: string;
+  productCollection?: string;
 }
 
 const SESSION_EVENT = "nike-session-updated";
@@ -329,12 +329,13 @@ export default function Navbar() {
         .filter((product) => {
           const name = product.name?.toLowerCase() ?? "";
           const category = product.category?.toLowerCase() ?? "";
-          const collection = product.collection?.toLowerCase() ?? "";
+          const productCollection =
+            product.productCollection?.toLowerCase() ?? "";
 
           return (
             name.includes(normalizedSearchQuery) ||
             category.includes(normalizedSearchQuery) ||
-            collection.includes(normalizedSearchQuery)
+            productCollection.includes(normalizedSearchQuery)
           );
         })
         .slice(0, 6)
@@ -686,8 +687,8 @@ export default function Navbar() {
 
                         <span className="mt-1 block text-xs text-gray-500">
                           {product.category}
-                          {product.collection
-                            ? ` · ${product.collection}`
+                          {product.productCollection
+                            ? ` · ${product.productCollection}`
                             : ""}
                         </span>
                       </span>
