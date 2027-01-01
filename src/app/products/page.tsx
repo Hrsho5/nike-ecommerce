@@ -135,14 +135,29 @@ function ProductsContent() {
     return matchesSearch && matchesCategory;
   });
 
+  // Determine the heading from the selected category or search term.
+  const searchCategory =
+    normalizedSearch === "men"
+      ? "Men"
+      : normalizedSearch === "women"
+        ? "Women"
+        : normalizedSearch === "kids"
+          ? "Kids"
+          : normalizedSearch === "new"
+            ? "New"
+            : null;
+
+  const headingCategory =
+    selectedCategory !== "All" ? selectedCategory : searchCategory;
+
   const pageTitle =
-    selectedCategory === "Men"
+    headingCategory === "Men"
       ? "Men's Collection"
-      : selectedCategory === "Women"
+      : headingCategory === "Women"
         ? "Women's Collection"
-        : selectedCategory === "Kids"
+        : headingCategory === "Kids"
           ? "Kids' Collection"
-          : selectedCategory === "New"
+          : headingCategory === "New"
             ? "New Releases"
             : "All Products";
 

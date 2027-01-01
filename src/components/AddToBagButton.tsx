@@ -58,8 +58,8 @@ export default function AddToBagButton({
             }}
             className={`rounded-lg border py-3 font-semibold transition ${
               selectedSize === size
-                ? "border-black bg-black text-white"
-                : "border-gray-300 bg-white text-black hover:border-black"
+                ? "border-black bg-black text-white dark:border-white dark:bg-white dark:text-black"
+                : "border-gray-300 bg-white text-black hover:border-black dark:border-gray-600 dark:bg-[#111111] dark:text-white dark:hover:border-white"
             }`}
           >
             {size}
@@ -74,8 +74,9 @@ export default function AddToBagButton({
       )}
 
       <button
+        type="button"
         onClick={handleAddToBag}
-        className="mt-6 w-full rounded-full border border-gray-300 bg-white px-8 py-4 font-semibold text-black transition hover:bg-gray-100"
+        className="mt-6 w-full rounded-full border border-black bg-black px-8 py-4 font-semibold text-white transition hover:bg-gray-800 dark:border-white dark:bg-white dark:text-black dark:hover:bg-gray-200"
       >
         {added ? "Added to Bag ✓" : "Add to Bag"}
       </button>

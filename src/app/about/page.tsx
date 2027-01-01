@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 
@@ -6,26 +7,26 @@ export default function AboutPage() {
     <main className="min-h-screen bg-white text-black transition-colors duration-200 dark:bg-[#111111] dark:text-white">
       <Navbar />
 
-      {/* Hero Section */}
+      {/* Responsive Hero Section */}
       <section
-        className="relative flex min-h-112.5 items-center bg-cover bg-center px-6 md:px-16"
+        className="relative flex h-140 w-full items-center overflow-hidden bg-cover bg-center sm:h-150 md:h-155 lg:h-170"
         style={{
           backgroundImage:
-            "url('https://images.unsplash.com/photo-1538805060514-97d9cc17730c?auto=format&fit=crop&w=2000&q=85')",
+            "url('https://nmp.about.nike.com/about/prod/650c0069-5522-4843-afc4-30a09b9262f2/nike-n7-collection-lenise-omeasoo-1.jpg?m=eyJlZGl0cyI6eyJqcGVnIjp7InF1YWxpdHkiOjEwMH0sIndlYnAiOnsicXVhbGl0eSI6MTAwfSwiZXh0cmFjdCI6eyJsZWZ0IjowLCJ0b3AiOjIyNSwid2lkdGgiOjMyMDAsImhlaWdodCI6MjEzOH0sInJlc2l6ZSI6eyJ3aWR0aCI6MTIwMH19fQ%3D%3D&s=37baf40fcfd3cf14dd84e2185fa3e30c6aa0f7df55180bd8ccd75174be6ba5ad')",
         }}
       >
-        <div className="absolute inset-0 bg-black/50" />
+        <div className="absolute inset-0 bg-black/45" />
 
-        <div className="relative z-10 max-w-2xl text-white">
+        <div className="relative z-10 w-full max-w-2xl px-6 text-white md:px-16">
           <p className="text-sm font-semibold uppercase tracking-[0.3em]">
             Our Story
           </p>
 
-          <h1 className="mt-5 text-5xl font-black uppercase md:text-7xl">
+          <h1 className="mt-5 text-5xl font-black uppercase sm:text-6xl md:text-7xl">
             Move Beyond Limits.
           </h1>
 
-          <p className="mt-6 text-lg text-gray-200">
+          <p className="mt-6 max-w-xl text-base leading-7 text-gray-200 sm:text-lg">
             We believe movement has the power to inspire,
             challenge and transform. Discover a collection
             designed for people who never stop moving.
@@ -34,7 +35,7 @@ export default function AboutPage() {
       </section>
 
       {/* About Content */}
-      <section className="grid grid-cols-1 gap-12 bg-white px-6 py-20 transition-colors duration-200 dark:bg-[#111111] md:grid-cols-2 md:px-16">
+      <section className="grid grid-cols-1 gap-10 bg-white px-6 py-16 transition-colors duration-200 dark:bg-[#111111] md:grid-cols-2 md:gap-16 md:px-16 md:py-20">
         <div>
           <p className="text-sm font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
             Who We Are
